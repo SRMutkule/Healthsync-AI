@@ -14,7 +14,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: profile),
-        ChangeNotifierProvider(create: (_) => HealthProvider()..start()),
+        ChangeNotifierProvider(create: (_) => HealthProvider()..start(),lazy: false),
       ],
       child: const HealthSyncApp(),
     ),

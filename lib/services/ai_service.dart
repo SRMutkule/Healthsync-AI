@@ -3,132 +3,630 @@ import '../providers/health_provider.dart';
 import '../providers/profile_provider.dart';
 import '../utils/status.dart';
 
-/// Local rule-based "AI" engine. Replace [answer] with a call to a real LLM
-/// (through your own backend, so no API key ships in the app) when ready.
+/// Local rule-based health analysis engine.
+///
+/// Supports partial BLE data and simulated demo data.
+/// Missing measurements are never treated as zero.
+///
+/// This service provides informational guidance,
+/// not medical diagnoses.
 class AiService {
-  static List<Insight> analyze(HealthProvider h, ProfileProvider p) {
+
+  static bool hasHealthData(HealthProvider h) {
+    return h.hasHeartRate ||
+        h.hasSpO2 ||
+        h.hasBloodPressure ||
+        h.hasTemperature ||
+        h.hasActivityData;
+  }
+
+  static String _source(HealthProvider h) {
+    return h.demoMode ? 'Simulated' : 'Latest';
+  }
+
+  static String _demoNotice(HealthProvider h) {
+    return h.demoMode
+        ? 'Demo Mode: These readings are simulated.\n\n'
+        : '';
+  }
+
+  static List<Insight> analyze(
+      HealthProvider h,
+      ProfileProvider p,
+      ) {
     final out = <Insight>[];
 
-    final hr = hrStatus(h.heartRate);
-    out.add(Insight(
-      'Heart rate: ${h.heartRate.round()} bpm',
-      hr.level == Level.good
-          ? 'Within the typical resting range (60–100 bpm).'
-          : 'Outside the typical resting range (60–100 bpm). If you were not active, rest and re-check.',
-      hr.level,
-    ));
+    // HEART RATE
+    if (h.hasHeartRate) {
+      final hr = hrStatus(h.heartRate);
 
-    final o2 = spo2Status(h.spo2);
-    out.add(Insight(
-      'Oxygen saturation: ${h.spo2.round()}%',
-      o2.level == Level.good
-          ? 'Healthy oxygen level.'
-          : 'Below 95%. Check sensor fit and breathe calmly; seek care if it stays below 92% or you feel breathless.',
-      o2.level,
-    ));
+      out.add(
+        Insight(
+          '${_source(h)} heart rate: '
+              '${h.heartRate.round()} bpm',
 
-    final bp = bpStatus(h.systolic, h.diastolic);
-    out.add(Insight(
-      'Blood pressure: ${h.systolic.round()}/${h.diastolic.round()} mmHg',
-      bp.level == Level.good
-          ? 'Blood pressure looks healthy.'
-          : 'Outside the ideal range. Re-measure seated after 5 minutes of rest and track it over several days.',
-      bp.level,
-    ));
+          hr.level == Level.good
+              ? 'Within the typical adult resting range. '
+              'Interpret this reading alongside activity '
+              'and symptoms.'
+              : 'Outside the typical adult resting range. '
+              'If you feel well, rest and re-check. '
+              'Seek medical advice if unusual readings persist.',
 
-    final t = tempStatus(h.temperature);
-    out.add(Insight(
-      'Temperature: ${h.temperature.toStringAsFixed(1)} °C',
-      t.level == Level.good
-          ? 'Normal body temperature.'
-          : 'Off the normal band (36.0–37.4 °C). Stay hydrated and monitor for other symptoms.',
-      t.level,
-    ));
-
-    final ratio = h.steps / p.stepGoal;
-    out.add(Insight(
-      'Steps: ${h.steps} / ${p.stepGoal}',
-      ratio >= 1
-          ? 'Daily goal reached. Great job!'
-          : ratio >= 0.5
-              ? 'You are over halfway to your daily goal.'
-              : 'Low activity so far. A 15-minute walk would help.',
-      ratio >= 0.5 ? Level.good : Level.warn,
-    ));
-
-    if ((p.data['conditions'] ?? '').isNotEmpty) {
-      out.add(const Insight(
-        'Medical history on file',
-        'Share these trends with your doctor to personalise your targets.',
-        Level.good,
-      ));
+          hr.level,
+        ),
+      );
     }
+
+    // BLOOD OXYGEN
+    if (h.hasSpO2) {
+      final o2 = spo2Status(h.spo2);
+
+      out.add(
+        Insight(
+          '${_source(h)} oxygen saturation: '
+              '${h.spo2.round()}%',
+
+          o2.level == Level.good
+              ? 'Within the typical reference range '
+              'for many healthy adults.'
+              : 'Outside the typical reference range. '
+              'Check sensor fit and measurement accuracy. '
+              'Seek prompt medical advice for persistent '
+              'low readings.',
+
+          o2.level,
+        ),
+      );
+    }
+
+    // BLOOD PRESSURE
+    if (h.hasBloodPressure) {
+      final bp = bpStatus(
+        h.systolic,
+        h.diastolic,
+      );
+
+      out.add(
+        Insight(
+          '${_source(h)} blood pressure: '
+              '${h.systolic.round()}/'
+              '${h.diastolic.round()} mmHg',
+
+          bp.level == Level.good
+              ? 'Within the configured reference range. '
+              'A single reading does not establish '
+              'your overall health.'
+              : 'Outside the configured reference range. '
+              'Re-measure using a validated monitor '
+              'after resting, and seek medical advice '
+              'if unusual readings persist.',
+
+          bp.level,
+        ),
+      );
+    }
+
+    // TEMPERATURE
+    if (h.hasTemperature) {
+      final temp = tempStatus(h.temperature);
+
+      out.add(
+        Insight(
+          '${_source(h)} temperature: '
+              '${h.temperature.toStringAsFixed(1)} °C',
+
+          temp.level == Level.good
+              ? 'Within the configured temperature range.'
+              : 'Outside the configured temperature range. '
+              'Confirm with a reliable thermometer. '
+              'Consider symptoms and measurement location.',
+
+          temp.level,
+        ),
+      );
+    }
+
+    // DAILY ACTIVITY
+    final steps = h.healthData.steps;
+
+    if (steps != null && p.stepGoal > 0) {
+      final ratio = steps / p.stepGoal;
+
+      out.add(
+        Insight(
+          '${_source(h)} steps: '
+              '$steps / ${p.stepGoal}',
+
+          ratio >= 1
+              ? 'Daily step goal reached.'
+              : ratio >= 0.5
+              ? 'You are over halfway to your daily goal.'
+              : 'You have completed '
+              '${(ratio * 100).round()}% '
+              'of your daily goal.',
+
+          ratio >= 0.5
+              ? Level.good
+              : Level.warn,
+        ),
+      );
+    }
+
+    // MEDICAL HISTORY
+    final conditions =
+    (p.data['conditions'] ?? '').toString().trim();
+
+    if (out.isNotEmpty && conditions.isNotEmpty) {
+      out.add(
+        const Insight(
+          'Personal health context',
+          'Discuss your readings and medical history '
+              'with a healthcare professional to determine '
+              'appropriate personal targets.',
+          Level.warn,
+        ),
+      );
+    }
+
     return out;
   }
 
-  static List<String> recommendations(HealthProvider h, ProfileProvider p) {
+  static List<String> recommendations(
+      HealthProvider h,
+      ProfileProvider p,
+      ) {
     final r = <String>[];
-    if (hrStatus(h.heartRate).level != Level.good) {
-      r.add('Sit down and breathe slowly for 2 minutes (4s in, 6s out), then re-check your heart rate.');
+
+    // Simulated data must not generate
+    // personalized medical recommendations.
+    if (h.demoMode) {
+      r.add(
+        'Demo Mode is active. Sensor-specific suggestions '
+            'are for demonstration only.',
+      );
     }
-    if (spo2Status(h.spo2).level != Level.good) {
-      r.add('Make sure the sensor fits snugly, your hands are warm, and the room is ventilated.');
+
+    // HEART RATE
+    if (h.hasHeartRate &&
+        hrStatus(h.heartRate).level != Level.good) {
+      r.add(
+        'If you feel well, rest and re-check your heart rate. '
+            'Seek medical advice if unusual readings persist.',
+      );
     }
-    if (bpStatus(h.systolic, h.diastolic).level != Level.good) {
-      r.add('Reduce salt and caffeine today, and log your blood pressure at the same time each day.');
+
+    // BLOOD OXYGEN
+    if (h.hasSpO2 &&
+        spo2Status(h.spo2).level != Level.good) {
+      r.add(
+        'Check the oxygen sensor fit and keep your hand still. '
+            'Seek prompt medical advice for persistent low readings.',
+      );
     }
-    if (tempStatus(h.temperature).level != Level.good) {
-      r.add('Drink fluids, rest, and see a doctor if fever persists beyond 48 hours.');
+
+    // BLOOD PRESSURE
+    if (h.hasBloodPressure &&
+        bpStatus(
+          h.systolic,
+          h.diastolic,
+        ).level != Level.good) {
+      r.add(
+        'Re-check blood pressure with a validated monitor '
+            'after sitting quietly for five minutes.',
+      );
     }
-    if (h.steps < p.stepGoal) {
-      r.add('Take short walking breaks: ${p.stepGoal - h.steps} steps remain for today.');
+
+    // TEMPERATURE
+    if (h.hasTemperature &&
+        tempStatus(h.temperature).level != Level.good) {
+      r.add(
+        'Confirm your temperature with a reliable thermometer. '
+            'Seek medical advice if abnormal readings persist '
+            'or you feel unwell.',
+      );
     }
+
+    // ACTIVITY
+    final steps = h.healthData.steps;
+
+    if (steps != null &&
+        p.stepGoal > 0 &&
+        steps < p.stepGoal) {
+      final remaining = p.stepGoal - steps;
+
+      r.add(
+        '$remaining steps remain toward your daily goal. '
+            'Stay active as appropriate for your health.',
+      );
+    }
+
+    // GENERAL WELLNESS
     r.addAll([
-      'Drink about 2–3 litres of water through the day.',
-      'Aim for 7–9 hours of sleep with a consistent schedule.',
-      'Include 150 minutes of moderate exercise per week.',
-      'Eat plenty of vegetables, fruit, whole grains and lean protein.',
+      'Drink fluids according to your individual needs.',
+
+      'Maintain a consistent sleep schedule. '
+          'Most adults need around 7–9 hours of sleep.',
+
+      'Include regular physical activity appropriate '
+          'for your health and fitness level.',
+
+      'Eat a balanced diet with vegetables, fruits, '
+          'whole grains and suitable protein sources.',
+
+      'Take regular breaks during long periods of sitting.',
+
+      'Do not rely on wearable measurements alone '
+          'for medical decisions.',
     ]);
+
     return r;
   }
 
-  static String answer(String q, HealthProvider h, ProfileProvider p) {
-    final s = q.toLowerCase();
-    bool has(List<String> w) => w.any(s.contains);
+  static bool _isEmergency(String question) {
+    final q = question.toLowerCase();
 
-    if (has(['chest pain', 'faint', 'unconscious', 'stroke', "can't breathe", 'cannot breathe', 'emergency'])) {
-      return '⚠️ This may be an emergency. Call your local emergency number now (112 in India) or go to the nearest hospital. Do not wait for app readings.';
+    const keywords = [
+      'chest pain',
+      'chest pressure',
+      'faint',
+      'unconscious',
+      'stroke',
+      "can't breathe",
+      'can’t breathe',
+      'cannot breathe',
+      'difficulty breathing',
+      'severe breathlessness',
+      'heart attack',
+      'severe bleeding',
+      'emergency',
+    ];
+
+    return keywords.any(q.contains);
+  }
+
+
+  static String answer(
+      String q,
+      HealthProvider h,
+      ProfileProvider p,
+      ) {
+    final s = q.toLowerCase().trim();
+
+    bool has(List<String> words) =>
+        words.any(s.contains);
+
+    final demo = _demoNotice(h);
+
+    if (s.isEmpty) {
+      return 'Please enter a health question.';
     }
+
+    if (_isEmergency(s)) {
+      return 'If you or someone else is experiencing '
+          'these symptoms, seek emergency medical help '
+          'immediately. Call your local emergency number '
+          '(112 in India). Do not wait for app readings.';
+    }
+
+    if (has([
+      'bluetooth',
+      'connected',
+      'device status',
+    ])) {
+      if (h.connecting) {
+        return 'Your BLE device is connecting.';
+      }
+
+      if (!h.connected) {
+        return 'No device is connected. Open the Device '
+            'screen and scan for a compatible BLE device.';
+      }
+
+      return 'Connected device: ${h.deviceName}.\n'
+          'Mode: ${h.demoMode ? "Demo" : "Real BLE"}.\n'
+          'Battery: '
+          '${h.hasBattery ? "${h.battery}%" : "Unavailable"}.';
+    }
+
     if (has(['heart', 'pulse', 'bpm'])) {
-      return 'Your heart rate is ${h.heartRate.round()} bpm (${hrStatus(h.heartRate).label.toLowerCase()}). A normal resting rate is 60–100 bpm. Caffeine, stress, dehydration and poor sleep can raise it.';
+      if (!h.hasHeartRate) {
+        return 'Heart-rate data is unavailable. '
+            'Connect a compatible BLE heart-rate sensor '
+            'and wait for a measurement.\n\n'
+            'A typical resting heart rate for many '
+            'adults is 60–100 bpm.';
+      }
+
+      return '${demo}Your latest heart rate is '
+          '${h.heartRate.round()} bpm.\n\n'
+          'A typical adult resting range is 60–100 bpm. '
+          'Exercise, medication, stress and other factors '
+          'can affect heart rate. A single reading cannot '
+          'determine your overall health.';
     }
-    if (has(['spo2', 'oxygen', 'saturation'])) {
-      return 'Your SpO₂ is ${h.spo2.round()}%. 95–100% is normal. Persistent readings under 92%, or breathlessness, need medical attention.';
+
+    if (has([
+      'spo2',
+      'spo₂',
+      'oxygen',
+      'saturation',
+    ])) {
+      if (!h.hasSpO2) {
+        return 'SpO₂ data is unavailable. '
+            'Your device or current BLE service may not '
+            'support oxygen saturation measurements.';
+      }
+
+      return '${demo}Your latest SpO₂ reading is '
+          '${h.spo2.round()}%.\n\n'
+          'A typical range for many healthy adults '
+          'is 95–100%. Sensor accuracy and individual '
+          'health conditions can affect readings. '
+          'Seek prompt medical advice for persistent '
+          'low readings.';
     }
-    if (has(['blood pressure', 'bp', 'hypertension'])) {
-      return 'Your blood pressure is ${h.systolic.round()}/${h.diastolic.round()} mmHg (${bpStatus(h.systolic, h.diastolic).label.toLowerCase()}). Ideal is around 120/80. Limit salt, stay active and manage stress.';
+
+    if (has([
+      'blood pressure',
+      'systolic',
+      'diastolic',
+      'hypertension',
+    ]) || RegExp(r'\bbp\b').hasMatch(s)) {
+      if (!h.hasBloodPressure) {
+        return 'Blood pressure data is unavailable. '
+            'Connect a compatible, validated blood '
+            'pressure monitor.';
+      }
+
+      return '${demo}Your latest blood pressure is '
+          '${h.systolic.round()}/'
+          '${h.diastolic.round()} mmHg.\n\n'
+          'Blood pressure varies throughout the day. '
+          'Repeated measurements using a validated '
+          'monitor are more informative than a '
+          'single reading.';
     }
+
     if (has(['temperature', 'fever'])) {
-      return 'Your temperature is ${h.temperature.toStringAsFixed(1)} °C. Fever starts around 38 °C. Rest, drink fluids, and consult a doctor if it lasts more than two days.';
+      if (!h.hasTemperature) {
+        return 'Temperature data is unavailable. '
+            'A compatible temperature sensor is required.';
+      }
+
+      return '${demo}Your latest temperature is '
+          '${h.temperature.toStringAsFixed(1)} °C.\n\n'
+          'Temperature depends on the measurement site, '
+          'time of day and sensor accuracy. Confirm '
+          'unusual readings with a reliable thermometer.';
     }
-    if (has(['step', 'walk', 'activity', 'exercise', 'workout'])) {
-      return 'You have taken ${h.steps} steps (goal ${p.stepGoal}), covering ${h.distanceKm.toStringAsFixed(2)} km and burning about ${h.calories.round()} kcal. Adults benefit from 150 minutes of moderate activity weekly.';
+
+    if (has([
+      'step',
+      'walk',
+      'activity',
+      'active',
+      'exercise',
+      'workout',
+    ])) {
+      final data = h.healthData;
+
+      if (data.steps == null) {
+        return 'Step data is unavailable.\n\n'
+            'Your daily goal is ${p.stepGoal} steps. '
+            'A compatible activity sensor or pedometer '
+            'integration is required.';
+      }
+
+      final result = StringBuffer(demo);
+
+      result.writeln('Steps: ${data.steps}');
+      result.writeln('Daily goal: ${p.stepGoal}');
+
+      if (p.stepGoal > 0) {
+        final progress =
+        (data.steps! / p.stepGoal * 100).round();
+
+        result.writeln('Goal progress: $progress%');
+      }
+
+      if (data.distance != null) {
+        result.writeln(
+          'Distance: '
+              '${data.distance!.toStringAsFixed(2)} km',
+        );
+      } else {
+        result.writeln('Distance: Unavailable');
+      }
+
+      if (data.calories != null) {
+        result.writeln(
+          'Estimated calories: '
+              '${data.calories!.round()} kcal',
+        );
+      } else {
+        result.writeln('Calories: Unavailable');
+      }
+
+      if (h.demoMode) {
+        result.writeln(
+          'Simulated active time: ${h.activeMinutes} min',
+        );
+      }
+
+      return result.toString().trim();
     }
-    if (has(['sleep', 'insomnia'])) {
-      return 'Most adults need 7–9 hours. Keep a fixed schedule, avoid screens and caffeine late in the day, and keep your room dark and cool.';
+
+    if (has(['distance', 'kilometer', 'kilometre'])) {
+      final distance = h.healthData.distance;
+
+      if (distance == null) {
+        return 'Distance data is unavailable.';
+      }
+
+      return '${demo}Recorded distance: '
+          '${distance.toStringAsFixed(2)} km.';
     }
-    if (has(['water', 'hydrat'])) {
-      return 'Aim for roughly 2–3 litres of fluids daily, more in hot weather or when exercising. Pale-yellow urine is a good sign.';
+
+    if (has(['calorie', 'kcal'])) {
+      final calories = h.healthData.calories;
+
+      if (calories == null) {
+        return 'Calorie data is unavailable.';
+      }
+
+      return '${demo}Estimated calories: '
+          '${calories.round()} kcal.\n\n'
+          'Wearable calorie measurements are estimates.';
     }
-    if (has(['diet', 'food', 'eat', 'weight'])) {
-      return 'Build meals around vegetables, fruit, whole grains, legumes and lean protein; limit sugary drinks and ultra-processed foods. For a personal plan, see a registered dietitian.';
+
+    if (has(['battery', 'charging'])) {
+      if (!h.hasBattery) {
+        return 'Battery information is unavailable.';
+      }
+
+      return '${demo}Device battery: ${h.battery}%.';
     }
-    if (has(['stress', 'anxiety', 'mental'])) {
-      return 'Try slow breathing, a short walk, or journaling. If stress or low mood persists for weeks, please talk to a mental health professional.';
-    }
+
     if (has(['score'])) {
-      return 'Your Health Score combines your vitals status with progress toward your step goal. It is currently ${h.healthScore(p.stepGoal)}/100.';
+      if (!h.hasHealthScore || p.stepGoal <= 0) {
+        return 'Insufficient sensor data to calculate '
+            'a health score.\n\n'
+            'The score requires the supported vital '
+            'measurements and activity data.';
+      }
+
+      return '${demo}Your experimental Health Score is '
+          '${h.healthScore(p.stepGoal)}/100.\n\n'
+          'This score combines configured health '
+          'indicators and activity progress. '
+          'It is not a clinically validated assessment.';
     }
-    return 'I can help with heart rate, SpO₂, blood pressure, temperature, activity, sleep, hydration and diet. Try asking, "Is my heart rate normal?"';
+
+    if (has([
+      'summary',
+      'overall health',
+      'health report',
+      'all readings',
+    ])) {
+      if (!hasHealthData(h)) {
+        return 'No health measurements are available. '
+            'Connect a compatible BLE device.';
+      }
+
+      final result = StringBuffer(demo);
+
+      result.writeln('Health measurement summary:\n');
+
+      result.writeln(
+        'Heart rate: ${h.hasHeartRate
+            ? "${h.heartRate.round()} bpm"
+            : "N/A"}',
+      );
+
+      result.writeln(
+        'SpO₂: ${h.hasSpO2
+            ? "${h.spo2.round()}%"
+            : "N/A"}',
+      );
+
+      result.writeln(
+        'Blood pressure: ${h.hasBloodPressure
+            ? "${h.systolic.round()}/${h.diastolic.round()} mmHg"
+            : "N/A"}',
+      );
+
+      result.writeln(
+        'Temperature: ${h.hasTemperature
+            ? "${h.temperature.toStringAsFixed(1)} °C"
+            : "N/A"}',
+      );
+
+      result.writeln(
+        'Steps: ${h.healthData.steps ?? "N/A"}',
+      );
+
+      result.writeln(
+        'Battery: ${h.hasBattery
+            ? "${h.battery}%"
+            : "N/A"}',
+      );
+
+      result.writeln(
+        '\nThis summary is informational, '
+            'not a medical diagnosis.',
+      );
+
+      return result.toString();
+    }
+
+    if (has(['sleep', 'insomnia'])) {
+      return 'Most adults need around 7–9 hours of sleep.\n\n'
+          'Maintain a regular sleep schedule, avoid '
+          'caffeine close to bedtime and keep your '
+          'sleeping environment comfortable.\n\n'
+          'HealthSync does not currently measure sleep.';
+    }
+
+    if (has(['water', 'hydrat'])) {
+      return 'Drink fluids regularly according to your '
+          'activity, environment and health needs. '
+          'Follow any fluid restrictions recommended '
+          'by your healthcare professional.';
+    }
+
+    if (has([
+      'diet',
+      'food',
+      'nutrition',
+      'weight',
+    ])) {
+      return 'Build meals around vegetables, fruits, '
+          'whole grains, legumes and suitable protein '
+          'sources. Individual nutritional needs vary. '
+          'Consult a registered dietitian for a '
+          'personalized plan.';
+    }
+
+    if (has([
+      'stress',
+      'anxiety',
+      'mental',
+    ])) {
+      return 'Consider relaxation exercises, regular '
+          'sleep, journaling or appropriate physical '
+          'activity. If stress or anxiety persists, '
+          'consider speaking with a mental health '
+          'professional.';
+    }
+
+    if (has([
+      'recommendation',
+      'suggestion',
+      'tips',
+      'advice',
+    ])) {
+      final tips = recommendations(h, p);
+
+      return tips
+          .asMap()
+          .entries
+          .map((e) => '${e.key + 1}. ${e.value}')
+          .join('\n\n');
+    }
+
+    return 'I am the HealthSync rule-based assistant.\n\n'
+        'You can ask me about:\n'
+        '• Heart rate\n'
+        '• SpO₂\n'
+        '• Blood pressure\n'
+        '• Temperature\n'
+        '• Steps and activity\n'
+        '• Distance and calories\n'
+        '• Device battery\n'
+        '• Health score\n'
+        '• Health summary\n'
+        '• Sleep, diet and hydration\n\n'
+        'I cannot diagnose medical conditions.';
   }
 }

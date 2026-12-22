@@ -40,7 +40,11 @@ class DeviceScreen extends StatelessWidget {
             Row(children: [
               const Icon(Icons.battery_full),
               const SizedBox(width: 8),
-              Text(h.connected ? 'Battery: ${h.battery}%' : 'Battery: —'),
+              Text(
+                h.connected && h.hasBattery
+                    ? 'Battery: ${h.battery}%'
+                    : 'Battery: —',
+              ),
             ]),
             if (h.connected) ...[
               const SizedBox(height: 8),
