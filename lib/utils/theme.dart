@@ -1,12 +1,50 @@
+
 import 'package:flutter/material.dart';
 
 ThemeData buildTheme(Brightness b) {
   final isDark = b == Brightness.dark;
 
-  final scheme = ColorScheme.fromSeed(
+  final baseScheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF0E9F8E),
     brightness: b,
   );
+
+  final scheme = isDark
+      ? baseScheme.copyWith(
+    primary: const Color(0xFF2DD4BF),
+    onPrimary: const Color(0xFF042F2E),
+    primaryContainer: const Color(0xFF134E4A),
+    onPrimaryContainer: const Color(0xFFCCFBF1),
+    secondary: const Color(0xFF60A5FA),
+    onSecondary: const Color(0xFF172554),
+    secondaryContainer: const Color(0xFF1E3A5F),
+    onSecondaryContainer: const Color(0xFFDBEAFE),
+    tertiary: const Color(0xFFA78BFA),
+    onTertiary: const Color(0xFF2E1065),
+    surface: const Color(0xFF1E293B),
+    surfaceDim: const Color(0xFF0F172A),
+    surfaceBright: const Color(0xFF475569),
+    surfaceContainerLowest: const Color(0xFF0B1120),
+    surfaceContainerLow: const Color(0xFF172033),
+    surfaceContainer: const Color(0xFF1E293B),
+    surfaceContainerHigh: const Color(0xFF293548),
+    surfaceContainerHighest: const Color(0xFF334155),
+    onSurface: const Color(0xFFF1F5F9),
+    onSurfaceVariant: const Color(0xFF94A3B8),
+    outline: const Color(0xFF64748B),
+    outlineVariant: const Color(0xFF334155),
+    error: const Color(0xFFF87171),
+    onError: const Color(0xFF450A0A),
+    errorContainer: const Color(0xFF7F1D1D),
+    onErrorContainer: const Color(0xFFFECACA),
+    inverseSurface: const Color(0xFFE2E8F0),
+    onInverseSurface: const Color(0xFF0F172A),
+    inversePrimary: const Color(0xFF0F766E),
+    surfaceTint: const Color(0xFF2DD4BF),
+    shadow: Colors.black,
+    scrim: Colors.black,
+  )
+      : baseScheme;
 
   return ThemeData(
     useMaterial3: true,
@@ -14,7 +52,7 @@ ThemeData buildTheme(Brightness b) {
     colorScheme: scheme,
 
     scaffoldBackgroundColor: isDark
-        ? const Color(0xFF101817)
+        ? const Color(0xFF0F172A)
         : const Color(0xFFF5F8F7),
 
     appBarTheme: AppBarTheme(
