@@ -1123,7 +1123,7 @@ class _ResponsiveTile extends StatelessWidget {
               ],
             ],
           )),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
