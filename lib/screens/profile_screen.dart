@@ -69,27 +69,54 @@ class ProfileScreen extends StatelessWidget {
         int maxLines = 1,
       }) async {
     final formKey = GlobalKey<FormState>();
+    final initialValue = p.data[key] ?? '';
 
-    String editedValue = p.data[key] ?? '';
+    String editedValue = initialValue;
+    bool closing = false;
 
-    final saved = await showDialog<String>(
+    final navigator = Navigator.of(
+      context,
+      rootNavigator: true,
+    );
+
+    final route = DialogRoute<String>(
       context: context,
       builder: (dialogContext) {
+        void save() {
+          if (closing || !dialogContext.mounted) return;
+
+          final form = formKey.currentState;
+
+          if (form == null || !form.validate()) return;
+
+          form.save();
+
+          closing = true;
+
+          FocusScope.of(dialogContext).unfocus();
+
+          Navigator.of(dialogContext).pop(
+            editedValue.trim(),
+          );
+        }
+
         return AlertDialog(
+          scrollable: true,
           title: Text('Edit $label'),
           content: Form(
             key: formKey,
             child: TextFormField(
-              initialValue: editedValue,
+              initialValue: initialValue,
               autofocus: true,
               keyboardType: type,
               maxLines: maxLines,
               validator: (value) => _validate(key, value),
-              onChanged: (value) {
-                editedValue = value;
+              onSaved: (value) {
+                editedValue = value ?? '';
               },
               decoration: InputDecoration(
                 labelText: label,
+                errorMaxLines: 3,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -97,25 +124,28 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(dialogContext);
+                if (closing) return;
+
+                closing = true;
+
+                FocusScope.of(dialogContext).unfocus();
+
+                Navigator.of(dialogContext).pop();
               },
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                if (formKey.currentState?.validate() ?? false) {
-                  Navigator.pop(
-                    dialogContext,
-                    editedValue.trim(),
-                  );
-                }
-              },
+              onPressed: save,
               child: const Text('Save'),
             ),
           ],
         );
       },
     );
+
+    final saved = await navigator.push(route);
+
+    await route.completed;
 
     if (saved == null || !context.mounted) return;
 
@@ -125,7 +155,6 @@ class ProfileScreen extends StatelessWidget {
 
     _showMessage(context, '$label updated');
   }
-
 
   Future<void> _selectOption(
       BuildContext context,
