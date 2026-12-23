@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'activity_screen.dart';
-import 'ai_screen.dart';
+import 'ai_health_screen.dart';
 import 'dashboard_screen.dart';
 import 'device_screen.dart';
 import 'nearby_screen.dart';

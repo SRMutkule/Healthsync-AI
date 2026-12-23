@@ -19,7 +19,8 @@ class AiHealthScreen extends StatelessWidget {
       length: 3,
       child: Column(
         children: [
-          _DataSourceBanner(health: h),
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            _DataSourceBanner(health: h),
 
           const TabBar(
             tabs: [
@@ -63,7 +64,9 @@ class _DataSourceBanner extends StatelessWidget {
     final h = health;
     final theme = Theme.of(context);
 
-    final color = h.demoMode
+    final color = h.connecting
+        ? theme.colorScheme.primary
+        : h.demoMode
         ? Colors.orange
         : h.connected
         ? Colors.green
@@ -153,9 +156,6 @@ class _AnalysisTab extends StatelessWidget {
       h.hasActivityData,
     ].where((value) => value).length;
 
-    // Temporary safety guard for the existing AI service.
-    // Remove this restriction only after AiService
-    // checks each measurement individually.
     final canAnalyze = AiService.hasHealthData(h);
 
     final List<Insight> items = canAnalyze
@@ -207,7 +207,7 @@ class _AnalysisTab extends StatelessWidget {
                 LinearProgressIndicator(
                   value: availableCount / 5,
                   minHeight: 8,
-                  color: Colors.teal,
+                  color: theme.colorScheme.primary,
                   borderRadius: BorderRadius.circular(8),
                 ),
 
@@ -418,7 +418,7 @@ class _AnalysisTab extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        !h.connected
+                        !h.connected && !h.demoMode
                             ? Icons.bluetooth_disabled_rounded
                             : !canAnalyze
                             ? Icons.monitor_heart_outlined
@@ -433,7 +433,7 @@ class _AnalysisTab extends StatelessWidget {
                     const SizedBox(height: 16),
 
                     Text(
-                      !h.connected
+                      !h.connected && !h.demoMode
                           ? 'No Device Connected'
                           : !canAnalyze
                           ? 'Incomplete Health Data'
@@ -448,7 +448,7 @@ class _AnalysisTab extends StatelessWidget {
                     const SizedBox(height: 8),
 
                     Text(
-                      !h.connected
+                      !h.connected && !h.demoMode
                           ? 'Connect a compatible BLE device '
                           'or enable Demo Mode.'
                           : !canAnalyze
@@ -476,7 +476,7 @@ class _AnalysisTab extends StatelessWidget {
 
           if (h.hasHeartRate)
             Card(
-              child: ListTile(
+              child: _ResponsiveTile(
                 leading: const Icon(
                   Icons.favorite,
                   color: Colors.redAccent,
@@ -495,7 +495,7 @@ class _AnalysisTab extends StatelessWidget {
 
           if (h.hasSpO2)
             Card(
-              child: ListTile(
+              child: _ResponsiveTile(
                 leading: const Icon(
                   Icons.air,
                   color: Colors.blue,
@@ -513,7 +513,7 @@ class _AnalysisTab extends StatelessWidget {
 
           if (h.hasBloodPressure)
             Card(
-              child: ListTile(
+              child: _ResponsiveTile(
                 leading: const Icon(
                   Icons.speed,
                   color: Colors.purple,
@@ -533,7 +533,7 @@ class _AnalysisTab extends StatelessWidget {
 
           if (h.hasTemperature)
             Card(
-              child: ListTile(
+              child: _ResponsiveTile(
                 leading: const Icon(
                   Icons.thermostat,
                   color: Colors.orange,
@@ -570,28 +570,26 @@ class _SensorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-
-      leading: Icon(
-        icon,
-        color: available
-            ? Colors.teal
-            : Colors.grey,
-      ),
-
-      title: Text(label),
-      subtitle: Text(value),
-
-      trailing: Icon(
-        available
-            ? Icons.check_circle
-            : Icons.remove_circle_outline,
-
-        color: available
-            ? Colors.green
-            : Colors.grey,
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(icon, color: available ? cs.primary : cs.outline),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label),
+                Text(value, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(available ? Icons.check_circle_outline : Icons.remove_circle_outline,
+              color: available ? cs.primary : cs.outline),
+        ],
       ),
     );
   }
@@ -636,7 +634,7 @@ class _RecommendationsTab extends StatelessWidget {
         const SizedBox(height: 8),
 
         Card(
-          child: ListTile(
+          child: _ResponsiveTile(
             leading: const Icon(
               Icons.info_outline,
               color: Colors.blue,
@@ -751,7 +749,6 @@ class _AskTabState extends State<_AskTab>
       ) {
     final q = question.toLowerCase();
 
-    // Heart rate
     if (q.contains('heart') ||
         q.contains('pulse') ||
         q.contains('bpm')) {
@@ -768,7 +765,6 @@ class _AskTabState extends State<_AskTab>
           'A single reading cannot determine your health.';
     }
 
-    // Blood oxygen
     if (q.contains('spo2') ||
         q.contains('spo₂') ||
         q.contains('oxygen')) {
@@ -785,7 +781,6 @@ class _AskTabState extends State<_AskTab>
           'can affect this reading.';
     }
 
-    // Blood pressure
     if (q.contains('blood pressure') ||
         q.contains('bp') ||
         q.contains('systolic') ||
@@ -805,7 +800,6 @@ class _AskTabState extends State<_AskTab>
           'a diagnosis.';
     }
 
-    // Temperature
     if (q.contains('temperature') ||
         q.contains('fever')) {
 
@@ -821,7 +815,6 @@ class _AskTabState extends State<_AskTab>
           'site and sensor accuracy.';
     }
 
-    // Activity
     if (q.contains('step') ||
         q.contains('active') ||
         q.contains('activity') ||
@@ -839,7 +832,6 @@ class _AskTabState extends State<_AskTab>
           'Your daily goal is ${p.stepGoal} steps.';
     }
 
-    // Calories
     if (q.contains('calorie')) {
       final calories = h.healthData.calories;
 
@@ -852,7 +844,6 @@ class _AskTabState extends State<_AskTab>
           'Wearable calorie measurements are estimates.';
     }
 
-    // Sleep
     if (q.contains('sleep')) {
       return 'Maintain a regular sleep schedule, '
           'avoid caffeine close to bedtime, and '
@@ -860,7 +851,6 @@ class _AskTabState extends State<_AskTab>
           'HealthSync does not currently measure sleep.';
     }
 
-    // Diet
     if (q.contains('diet') ||
         q.contains('food') ||
         q.contains('nutrition')) {
@@ -870,14 +860,12 @@ class _AskTabState extends State<_AskTab>
           'sources. Individual nutritional needs vary.';
     }
 
-    // Battery
     if (q.contains('battery')) {
       return h.hasBattery
           ? 'Device battery level: ${h.battery}%.'
           : 'Battery information is unavailable.';
     }
 
-    // Health score
     if (q.contains('score')) {
       if (!h.hasHealthScore) {
         return 'There is insufficient sensor data '
@@ -981,215 +969,167 @@ class _AskTabState extends State<_AskTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-
     final h = context.watch<HealthProvider>();
-
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     const suggestions = [
-      'What is my heart rate?',
-      'What is my SpO₂?',
-      'How is my blood pressure?',
-      'Tips for better sleep',
-      'How many steps have I taken?',
-      'What is my health score?',
+      'What is my heart rate?', 'What is my SpO₂?',
+      'How is my blood pressure?', 'Tips for better sleep',
+      'How many steps have I taken?', 'What is my health score?',
       'Battery level',
     ];
-
-    return Column(
-      children: [
-
-        Padding(
-          padding: const EdgeInsets.all(12),
-
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: cs.primaryContainer,
-
-                child: Icon(
-                  Icons.smart_toy,
-                  color: cs.onPrimaryContainer,
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 360;
+      final showHeader = !keyboardOpen && constraints.maxHeight > 300;
+      return Column(
+        children: [
+          if (showHeader) ...[
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Card(child: _ResponsiveTile(
+                leading: CircleAvatar(
+                  backgroundColor: cs.primaryContainer,
+                  child: Icon(Icons.smart_toy_outlined, color: cs.onPrimaryContainer),
                 ),
-              ),
-
-              const SizedBox(width: 10),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-
-                  children: [
-                    Text(
-                      'HealthSync Assistant',
-
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    Text(
-                      h.demoMode
-                          ? 'Demo Mode'
-                          : h.connected
-                          ? 'BLE device connected'
-                          : 'General wellness mode',
-
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-
-              IconButton(
-                tooltip: 'Clear chat',
-                onPressed: _clearChat,
-                icon: const Icon(
-                  Icons.delete_outline,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        SizedBox(
-          height: 52,
-
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
+                title: Text('HealthSync Assistant', style: theme.textTheme.titleMedium),
+                subtitle: Text(h.demoMode ? 'Demo Mode' : h.connected
+                    ? 'BLE device connected' : 'General wellness mode'),
+                trailing: IconButton(tooltip: 'Clear chat', onPressed: _clearChat,
+                    icon: const Icon(Icons.delete_outline)),
+              )),
             ),
-
-            children: [
-              for (final s in suggestions)
-                Padding(
-                  padding: const EdgeInsets.only(
-                    right: 8,
-                  ),
-
-                  child: ActionChip(
-                    label: Text(s),
-                    onPressed: () => _send(s),
-                  ),
+            SizedBox(
+              height: 52,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                itemCount: suggestions.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, index) => ActionChip(
+                  label: Text(suggestions[index]),
+                  onPressed: () => _send(suggestions[index]),
                 ),
-            ],
+              ),
+            ),
+          ],
+          const Divider(height: 1),
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.all(compact ? 8 : 12),
+              itemCount: _msgs.length,
+              itemBuilder: (context, index) {
+                final m = _msgs[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    mainAxisAlignment: m.user ? MainAxisAlignment.end : MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!m.user) ...[
+                        CircleAvatar(radius: 16, backgroundColor: cs.primaryContainer,
+                            child: Icon(Icons.smart_toy_outlined, size: 18, color: cs.onPrimaryContainer)),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(child: Container(
+                        constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.78),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: m.user ? cs.primaryContainer : cs.surface,
+                          border: Border.all(color: cs.outlineVariant),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: SelectableText(m.text, style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.5, color: m.user ? cs.onPrimaryContainer : cs.onSurface)),
+                      )),
+                      if (m.user) ...[
+                        const SizedBox(width: 8),
+                        CircleAvatar(radius: 16, backgroundColor: cs.secondaryContainer,
+                            child: Icon(Icons.person_outline, size: 18, color: cs.onSecondaryContainer)),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-
-        const Divider(height: 1),
-
-        Expanded(
-          child: ListView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.all(12),
-            itemCount: _msgs.length,
-
-            itemBuilder: (context, index) {
-              final m = _msgs[index];
-
-              return Align(
-                alignment: m.user
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
-
-                child: Container(
-                  margin: const EdgeInsets.symmetric(
-                    vertical: 6,
-                  ),
-
-                  padding: const EdgeInsets.all(12),
-
-                  constraints: BoxConstraints(
-                    maxWidth:
-                    MediaQuery.sizeOf(context).width *
-                        0.78,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: m.user
-                        ? cs.primaryContainer
-                        : cs.surfaceContainerHighest,
-
-                    borderRadius:
-                    BorderRadius.circular(16),
-                  ),
-
-                  child: Text(
-                    m.text,
-
-                    style: TextStyle(
-                      color: m.user
-                          ? cs.onPrimaryContainer
-                          : cs.onSurface,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        SafeArea(
-          top: false,
-
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-
-            child: Row(
+          SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _ctrl,
-
-                    textInputAction:
-                    TextInputAction.send,
-
-                    onSubmitted: (_) => _send(),
-
-                    decoration: InputDecoration(
-                      hintText: 'Ask a health question...',
-                      isDense: true,
-
-                      border: OutlineInputBorder(
-                        borderRadius:
-                        BorderRadius.circular(24),
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(child: TextField(
+                        controller: _ctrl,
+                        minLines: 1,
+                        maxLines: keyboardOpen ? 2 : 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        decoration: const InputDecoration(hintText: 'Ask a health question...', isDense: true),
+                      )),
+                      const SizedBox(width: 8),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _ctrl,
+                        builder: (context, value, child) => IconButton.filled(
+                          tooltip: 'Send message',
+                          onPressed: value.text.trim().isEmpty ? null : () => _send(),
+                          icon: const Icon(Icons.send_rounded),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-
-                const SizedBox(width: 8),
-
-                IconButton.filled(
-                  onPressed: () => _send(),
-                  icon: const Icon(Icons.send),
-                ),
+                if (showHeader)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Text('For informational purposes only. Not a substitute for medical advice.',
+                        textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                  ),
               ],
             ),
           ),
-        ),
+        ],
+      );
+    });
+  }
+}
 
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            12, 0, 12, 8,
-          ),
+class _ResponsiveTile extends StatelessWidget {
+  final Widget leading;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? trailing;
 
-          child: Text(
-            'For informational purposes only. '
-                'Not a substitute for medical advice.',
+  const _ResponsiveTile({required this.leading, required this.title, this.subtitle, this.trailing});
 
-            textAlign: TextAlign.center,
-
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-      ],
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          leading,
+          const SizedBox(width: 12),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title,
+              if (subtitle != null) ...[
+                const SizedBox(height: 6),
+                DefaultTextStyle.merge(style: Theme.of(context).textTheme.bodySmall, child: subtitle!),
+              ],
+            ],
+          )),
+          if (trailing != null) trailing!,
+        ],
+      ),
     );
   }
 }
