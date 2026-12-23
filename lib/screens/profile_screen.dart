@@ -68,66 +68,64 @@ class ProfileScreen extends StatelessWidget {
         TextInputType type = TextInputType.text,
         int maxLines = 1,
       }) async {
-    final controller = TextEditingController(
-      text: p.data[key] ?? '',
-    );
-
     final formKey = GlobalKey<FormState>();
 
-    try {
-      final saved = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            title: Text('Edit $label'),
-            content: Form(
-              key: formKey,
-              child: TextFormField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: type,
-                maxLines: maxLines,
-                validator: (value) => _validate(key, value),
-                decoration: InputDecoration(
-                  labelText: label,
-                  border: const OutlineInputBorder(),
-                ),
+    String editedValue = p.data[key] ?? '';
+
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text('Edit $label'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              initialValue: editedValue,
+              autofocus: true,
+              keyboardType: type,
+              maxLines: maxLines,
+              validator: (value) => _validate(key, value),
+              onChanged: (value) {
+                editedValue = value;
+              },
+              decoration: InputDecoration(
+                labelText: label,
+                border: const OutlineInputBorder(),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                },
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (formKey.currentState!.validate()) {
-                    Navigator.pop(
-                      dialogContext,
-                      controller.text.trim(),
-                    );
-                  }
-                },
-                child: const Text('Save'),
-              ),
-            ],
-          );
-        },
-      );
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.pop(
+                    dialogContext,
+                    editedValue.trim(),
+                  );
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
 
-      if (saved != null) {
-        await p.setField(key, saved);
+    if (saved == null || !context.mounted) return;
 
-        if (context.mounted) {
-          _showMessage(context, '$label updated');
-        }
-      }
-    } finally {
-      controller.dispose();
-    }
+    await p.setField(key, saved);
+
+    if (!context.mounted) return;
+
+    _showMessage(context, '$label updated');
   }
+
 
   Future<void> _selectOption(
       BuildContext context,
