@@ -251,25 +251,11 @@ class BleService {
 
     _heartRateSub = characteristic.onValueReceived.listen(
           (value) {
-        if (value.length < 2) return;
-
-        final flags = value[0];
-        final is16Bit = (flags & 0x01) != 0;
-
-        int bpm;
-
-        if (is16Bit) {
-          if (value.length < 3) return;
-
-          bpm = value[1] | (value[2] << 8);
-        } else {
-          bpm = value[1];
-        }
-
-        if (bpm > 0 && !_heartRateController.isClosed) {
-          _heartRateController.add(bpm);
-          debugPrint('Heart rate measurement received');
-        }
+        debugPrint('Heart rate packet received');
+        _parseHeartRate(value);
+      },
+      onError: (Object error) {
+        debugPrint('Heart rate stream error: $error');
       },
     );
 
@@ -295,20 +281,33 @@ class BleService {
     final flags = value[0];
     final is16Bit = (flags & 0x01) != 0;
 
-    int heartRate;
+    final int bpm;
 
     if (is16Bit) {
       if (value.length < 3) return;
 
-      heartRate = value[1] | (value[2] << 8);
+      bpm = value[1] | (value[2] << 8);
     } else {
-      heartRate = value[1];
+      bpm = value[1];
     }
 
-    _heartRateController.add(heartRate);
+    final contactSupported = (flags & 0x04) != 0;
+    final contactDetected = (flags & 0x02) != 0;
 
-    debugPrint('Real Heart Rate: $heartRate BPM');
+    if (contactSupported && !contactDetected) {
+      debugPrint('Heart rate sensor contact not detected');
+      return;
+    }
+
+    if (bpm <= 0 || _heartRateController.isClosed) {
+      return;
+    }
+
+    _heartRateController.add(bpm);
+
+    debugPrint('Real heart rate measurement received');
   }
+
 
   // Subscribe to battery level
   Future<void> _subscribeBattery(
@@ -397,11 +396,31 @@ class BleService {
 
   // Release resources
   Future<void> dispose() async {
-    await stopScan();
-    await disconnect();
+    try {
+      await stopScan();
+    } catch (e) {
+      debugPrint('Stop scan error: $e');
+    }
 
-    await _heartRateController.close();
-    await _batteryController.close();
-    await _connectionController.close();
+    try {
+      await disconnect();
+    } catch (e) {
+      debugPrint('Disconnect error: $e');
+    }
+
+    await _heartRateSub?.cancel();
+    _heartRateSub = null;
+
+    if (!_heartRateController.isClosed) {
+      await _heartRateController.close();
+    }
+
+    if (!_batteryController.isClosed) {
+      await _batteryController.close();
+    }
+
+    if (!_connectionController.isClosed) {
+      await _connectionController.close();
+    }
   }
 }
