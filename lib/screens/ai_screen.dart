@@ -663,14 +663,43 @@ class _RecommendationsTab extends StatelessWidget {
         const SizedBox(height: 8),
 
         for (final tip in tips)
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.tips_and_updates,
-                color: Colors.amber,
-              ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.tips_and_updates_outlined,
+                        color: Colors.amber,
+                        size: 24,
+                      ),
+                    ),
 
-              title: Text(tip),
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: Text(
+                        tip,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(height: 1.5),
+                        softWrap: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 
