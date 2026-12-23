@@ -17,39 +17,31 @@ class AiHealthScreen extends StatelessWidget {
 
     return DefaultTabController(
       length: 3,
-      child: Column(
-        children: [
-          if (MediaQuery.viewInsetsOf(context).bottom == 0)
-            _DataSourceBanner(health: h),
-
-          const TabBar(
-            tabs: [
-              Tab(
-                icon: Icon(Icons.analytics),
-                text: 'Analysis',
+      child: LayoutBuilder(builder: (context, bounds) {
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+        final compact = bounds.maxWidth < 360 || bounds.maxHeight < 420;
+        return Column(
+          children: [
+            if (!keyboard && bounds.maxHeight >= 420)
+              Center(child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: _DataSourceBanner(health: h),
+              )),
+            if (!keyboard || bounds.maxHeight >= 220)
+              TabBar(
+                isScrollable: compact || MediaQuery.textScalerOf(context).scale(14) > 20,
+                tabs: [
+                  Tab(icon: compact ? null : const Icon(Icons.analytics), text: 'Analysis'),
+                  Tab(icon: compact ? null : const Icon(Icons.lightbulb), text: 'Tips'),
+                  Tab(icon: compact ? null : const Icon(Icons.chat), text: 'Ask'),
+                ],
               ),
-              Tab(
-                icon: Icon(Icons.lightbulb),
-                text: 'Tips',
-              ),
-              Tab(
-                icon: Icon(Icons.chat),
-                text: 'Ask',
-              ),
-            ],
-          ),
-
-          const Expanded(
-            child: TabBarView(
-              children: [
-                _AnalysisTab(),
-                _RecommendationsTab(),
-                _AskTab(),
-              ],
-            ),
-          ),
-        ],
-      ),
+            const Expanded(child: TabBarView(children: [
+              _AnalysisTab(), _RecommendationsTab(), _AskTab(),
+            ])),
+          ],
+        );
+      }),
     );
   }
 }
@@ -162,8 +154,7 @@ class _AnalysisTab extends StatelessWidget {
         ? AiService.analyze(h, p)
         : <Insight>[];
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return _AdaptivePage(
 
       children: [
         Text(
@@ -213,56 +204,58 @@ class _AnalysisTab extends StatelessWidget {
 
                 const SizedBox(height: 12),
 
-                _SensorTile(
-                  icon: Icons.favorite,
-                  label: 'Heart Rate',
-                  available: h.hasHeartRate,
+                _AdaptiveCards(children: [
+                  _SensorTile(
+                    icon: Icons.favorite,
+                    label: 'Heart Rate',
+                    available: h.hasHeartRate,
 
-                  value: h.hasHeartRate
-                      ? '${h.heartRate.round()} bpm'
-                      : 'N/A',
-                ),
+                    value: h.hasHeartRate
+                        ? '${h.heartRate.round()} bpm'
+                        : 'N/A',
+                  ),
 
-                _SensorTile(
-                  icon: Icons.air,
-                  label: 'SpO₂',
-                  available: h.hasSpO2,
+                  _SensorTile(
+                    icon: Icons.air,
+                    label: 'SpO₂',
+                    available: h.hasSpO2,
 
-                  value: h.hasSpO2
-                      ? '${h.spo2.round()}%'
-                      : 'N/A',
-                ),
+                    value: h.hasSpO2
+                        ? '${h.spo2.round()}%'
+                        : 'N/A',
+                  ),
 
-                _SensorTile(
-                  icon: Icons.speed,
-                  label: 'Blood Pressure',
-                  available: h.hasBloodPressure,
+                  _SensorTile(
+                    icon: Icons.speed,
+                    label: 'Blood Pressure',
+                    available: h.hasBloodPressure,
 
-                  value: h.hasBloodPressure
-                      ? '${h.systolic.round()}/'
-                      '${h.diastolic.round()} mmHg'
-                      : 'N/A',
-                ),
+                    value: h.hasBloodPressure
+                        ? '${h.systolic.round()}/'
+                        '${h.diastolic.round()} mmHg'
+                        : 'N/A',
+                  ),
 
-                _SensorTile(
-                  icon: Icons.thermostat,
-                  label: 'Temperature',
-                  available: h.hasTemperature,
+                  _SensorTile(
+                    icon: Icons.thermostat,
+                    label: 'Temperature',
+                    available: h.hasTemperature,
 
-                  value: h.hasTemperature
-                      ? '${h.temperature.toStringAsFixed(1)} °C'
-                      : 'N/A',
-                ),
+                    value: h.hasTemperature
+                        ? '${h.temperature.toStringAsFixed(1)} °C'
+                        : 'N/A',
+                  ),
 
-                _SensorTile(
-                  icon: Icons.directions_walk,
-                  label: 'Activity',
-                  available: h.hasActivityData,
+                  _SensorTile(
+                    icon: Icons.directions_walk,
+                    label: 'Activity',
+                    available: h.hasActivityData,
 
-                  value: h.hasActivityData
-                      ? '${h.steps} steps'
-                      : 'N/A',
-                ),
+                    value: h.hasActivityData
+                        ? '${h.steps} steps'
+                        : 'N/A',
+                  ),
+                ]),
               ],
             ),
           ),
@@ -620,8 +613,7 @@ class _RecommendationsTab extends StatelessWidget {
           'experience concerning symptoms.',
     ];
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return _AdaptivePage(
 
       children: [
         Text(
@@ -660,47 +652,49 @@ class _RecommendationsTab extends StatelessWidget {
 
         const SizedBox(height: 8),
 
-        for (final tip in tips)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.amber.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+        _AdaptiveCards(children: [
+          for (final tip in tips)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.tips_and_updates_outlined,
+                          color: Colors.amber,
+                          size: 24,
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.tips_and_updates_outlined,
-                        color: Colors.amber,
-                        size: 24,
-                      ),
-                    ),
 
-                    const SizedBox(width: 12),
+                      const SizedBox(width: 12),
 
-                    Expanded(
-                      child: Text(
-                        tip,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(height: 1.5),
-                        softWrap: true,
+                      Expanded(
+                        child: Text(
+                          tip,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(height: 1.5),
+                          softWrap: true,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
+        ]),
         const SizedBox(height: 12),
 
         const Disclaimer(),
@@ -979,124 +973,126 @@ class _AskTabState extends State<_AskTab>
       'How many steps have I taken?', 'What is my health score?',
       'Battery level',
     ];
-    return LayoutBuilder(builder: (context, constraints) {
-      final compact = constraints.maxWidth < 360;
-      final showHeader = !keyboardOpen && constraints.maxHeight > 300;
-      return Column(
-        children: [
-          if (showHeader) ...[
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Card(child: _ResponsiveTile(
-                leading: CircleAvatar(
-                  backgroundColor: cs.primaryContainer,
-                  child: Icon(Icons.smart_toy_outlined, color: cs.onPrimaryContainer),
+    return Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 360;
+          final showHeader = !keyboardOpen && constraints.maxHeight > 440;
+          return Column(
+            children: [
+              if (showHeader) ...[
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Card(child: _ResponsiveTile(
+                    leading: CircleAvatar(
+                      backgroundColor: cs.primaryContainer,
+                      child: Icon(Icons.smart_toy_outlined, color: cs.onPrimaryContainer),
+                    ),
+                    title: Text('HealthSync Assistant', style: theme.textTheme.titleMedium),
+                    subtitle: Text(h.demoMode ? 'Demo Mode' : h.connected
+                        ? 'BLE device connected' : 'General wellness mode'),
+                    trailing: IconButton(tooltip: 'Clear chat', onPressed: _clearChat,
+                        icon: const Icon(Icons.delete_outline)),
+                  )),
                 ),
-                title: Text('HealthSync Assistant', style: theme.textTheme.titleMedium),
-                subtitle: Text(h.demoMode ? 'Demo Mode' : h.connected
-                    ? 'BLE device connected' : 'General wellness mode'),
-                trailing: IconButton(tooltip: 'Clear chat', onPressed: _clearChat,
-                    icon: const Icon(Icons.delete_outline)),
-              )),
-            ),
-            SizedBox(
-              height: 52,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                itemCount: suggestions.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
-                itemBuilder: (context, index) => ActionChip(
-                  label: Text(suggestions[index]),
-                  onPressed: () => _send(suggestions[index]),
+                SizedBox(
+                  height: 52,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    itemCount: suggestions.length,
+                    separatorBuilder: (context, index) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) => ActionChip(
+                      label: Text(suggestions[index]),
+                      onPressed: () => _send(suggestions[index]),
+                    ),
+                  ),
+                ),
+              ],
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.builder(
+                  controller: _scroll,
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.all(compact ? 8 : 12),
+                  itemCount: _msgs.length,
+                  itemBuilder: (context, index) {
+                    final m = _msgs[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        mainAxisAlignment: m.user ? MainAxisAlignment.end : MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!m.user && !compact) ...[
+                            CircleAvatar(radius: 16, backgroundColor: cs.primaryContainer,
+                                child: Icon(Icons.smart_toy_outlined, size: 18, color: cs.onPrimaryContainer)),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(child: Container(
+                            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.78),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: m.user ? cs.primaryContainer : cs.surface,
+                              border: Border.all(color: cs.outlineVariant),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: SelectableText(m.text, style: theme.textTheme.bodyMedium?.copyWith(
+                                height: 1.5, color: m.user ? cs.onPrimaryContainer : cs.onSurface)),
+                          )),
+                          if (m.user && !compact) ...[
+                            const SizedBox(width: 8),
+                            CircleAvatar(radius: 16, backgroundColor: cs.secondaryContainer,
+                                child: Icon(Icons.person_outline, size: 18, color: cs.onSecondaryContainer)),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
-            ),
-          ],
-          const Divider(height: 1),
-          Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.all(compact ? 8 : 12),
-              itemCount: _msgs.length,
-              itemBuilder: (context, index) {
-                final m = _msgs[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    mainAxisAlignment: m.user ? MainAxisAlignment.end : MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!m.user) ...[
-                        CircleAvatar(radius: 16, backgroundColor: cs.primaryContainer,
-                            child: Icon(Icons.smart_toy_outlined, size: 18, color: cs.onPrimaryContainer)),
-                        const SizedBox(width: 8),
-                      ],
-                      Flexible(child: Container(
-                        constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.78),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: m.user ? cs.primaryContainer : cs.surface,
-                          border: Border.all(color: cs.outlineVariant),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: SelectableText(m.text, style: theme.textTheme.bodyMedium?.copyWith(
-                            height: 1.5, color: m.user ? cs.onPrimaryContainer : cs.onSurface)),
-                      )),
-                      if (m.user) ...[
-                        const SizedBox(width: 8),
-                        CircleAvatar(radius: 16, backgroundColor: cs.secondaryContainer,
-                            child: Icon(Icons.person_outline, size: 18, color: cs.onSecondaryContainer)),
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: TextField(
-                        controller: _ctrl,
-                        minLines: 1,
-                        maxLines: keyboardOpen ? 2 : 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        decoration: const InputDecoration(hintText: 'Ask a health question...', isDense: true),
-                      )),
-                      const SizedBox(width: 8),
-                      ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _ctrl,
-                        builder: (context, value, child) => IconButton.filled(
-                          tooltip: 'Send message',
-                          onPressed: value.text.trim().isEmpty ? null : () => _send(),
-                          icon: const Icon(Icons.send_rounded),
-                        ),
+              SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(child: TextField(
+                            controller: _ctrl,
+                            minLines: 1,
+                            maxLines: constraints.maxHeight < 300 ? 1 : 3,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _send(),
+                            decoration: const InputDecoration(hintText: 'Ask a health question...', isDense: true),
+                          )),
+                          const SizedBox(width: 8),
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _ctrl,
+                            builder: (context, value, child) => IconButton.filled(
+                              tooltip: 'Send message',
+                              onPressed: value.text.trim().isEmpty ? null : () => _send(),
+                              icon: const Icon(Icons.send_rounded),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    if (showHeader)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: Text('For informational purposes only. Not a substitute for medical advice.',
+                            textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                      ),
+                  ],
                 ),
-                if (showHeader)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: Text('For informational purposes only. Not a substitute for medical advice.',
-                        textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      );
-    });
+              ),
+            ],
+          );
+        })));
   }
 }
 
@@ -1131,5 +1127,47 @@ class _ResponsiveTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _AdaptivePage extends StatelessWidget {
+  final List<Widget> children;
+  const _AdaptivePage({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, bounds) {
+      final padding = bounds.maxWidth < 360 ? 8.0 : 16.0;
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(padding),
+        child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: SizedBox(width: double.infinity, child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          )),
+        )),
+      );
+    });
+  }
+}
+
+class _AdaptiveCards extends StatelessWidget {
+  final List<Widget> children;
+  const _AdaptiveCards({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, bounds) {
+      final width = bounds.maxWidth;
+      final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
+      final columns = largeText ? 1 : width >= 900 ? 3 : width >= 540 ? 2 : 1;
+      const gap = 7.0;
+      final itemWidth = (width - gap * (columns - 1)) / columns;
+      return Wrap(spacing: gap, runSpacing: gap, children: [
+        for (final child in children)
+          SizedBox(width: itemWidth, child: child),
+      ]);
+    });
   }
 }

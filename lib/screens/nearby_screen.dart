@@ -123,7 +123,7 @@ class NearbyScreen extends StatelessWidget {
                 Icons.my_location,
                 size: 18,
               ),
-              label: const Text('Location-based search'),
+              label: const Text('Location-based search', softWrap: true),
               backgroundColor: colors.surface,
             ),
           ],
@@ -197,6 +197,7 @@ class NearbyScreen extends StatelessWidget {
                 icon: const Icon(Icons.call),
                 label: const Text(
                   'Call Emergency — 112',
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
@@ -219,6 +220,7 @@ class NearbyScreen extends StatelessWidget {
                 ),
                 label: const Text(
                   'Call Ambulance — 108',
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
@@ -243,10 +245,11 @@ class NearbyScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
@@ -257,7 +260,7 @@ class NearbyScreen extends StatelessWidget {
                   size: 28,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment:
@@ -289,11 +292,7 @@ class NearbyScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.directions_outlined,
-                color: color,
-              ),
+
             ],
           ),
         ),
@@ -421,40 +420,71 @@ class NearbyScreen extends StatelessWidget {
       ),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _header(context),
-        const SizedBox(height: 16),
-        _emergencyCard(context),
-        const SectionTitle('Find Care Near You'),
-        for (final item in items)
-          _serviceCard(
-            context,
-            title: item.$1,
-            description: item.$2,
-            icon: item.$3,
-            color: item.$4,
-            query: item.$5,
-          ),
-        const SectionTitle('Location Services'),
-        _locationInfo(context),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () => _openMaps(
-              context,
-              'healthcare services near me',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final padding = width < 360 ? 8.0 : 16.0;
+        final columns = width >= 1024 ? 3 : width >= 600 ? 2 : 1;
+        const gap = 12.0;
+        final contentWidth = (width - padding * 2).clamp(0.0, 1200.0).toDouble();
+        final cardWidth = (contentWidth - gap * (columns - 1)) / columns;
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(padding),
+          child: Center(
+            child: SizedBox(
+              width: contentWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _header(context),
+                  const SizedBox(height: 16),
+                  _emergencyCard(context),
+                  const SizedBox(height: 16),
+                  const SectionTitle('Find Care Near You'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final item in items)
+                        SizedBox(
+                          width: cardWidth,
+                          child: _serviceCard(
+                            context,
+                            title: item.$1,
+                            description: item.$2,
+                            icon: item.$3,
+                            color: item.$4,
+                            query: item.$5,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const SectionTitle('Location Services'),
+                  _locationInfo(context),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _openMaps(
+                      context,
+                      'healthcare services near me',
+                    ),
+                    icon: const Icon(Icons.map_outlined),
+                    label: const Text(
+                      'Explore Healthcare on Maps',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Disclaimer(),
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
-            icon: const Icon(Icons.map_outlined),
-            label: const Text('Explore Healthcare on Maps'),
           ),
-        ),
-        const SizedBox(height: 16),
-        const Disclaimer(),
-        const SizedBox(height: 16),
-      ],
+        );
+      },
     );
   }
 }
