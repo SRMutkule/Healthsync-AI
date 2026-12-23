@@ -267,66 +267,206 @@ class _AnalysisTab extends StatelessWidget {
             ),
           ),
         ),
-
         const SectionTitle('Health Insights'),
+
+        const SizedBox(height: 8),
 
         if (canAnalyze && items.isNotEmpty)
           for (final i in items)
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  i.level == Level.good
-                      ? Icons.check_circle
-                      : Icons.warning_amber_rounded,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: levelColor(i.level).withValues(
+                            alpha: 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          i.level == Level.good
+                              ? Icons.check_circle_outline
+                              : i.level == Level.warn
+                              ? Icons.warning_amber_rounded
+                              : Icons.error_outline_rounded,
+                          color: levelColor(i.level),
+                          size: 24,
+                        ),
+                      ),
 
-                  color: levelColor(i.level),
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment:
+                              WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  i.title,
+                                  style: t.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  softWrap: true,
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: levelColor(i.level)
+                                        .withValues(alpha: 0.12),
+                                    borderRadius:
+                                    BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    i.severityLabel,
+                                    style: t.labelSmall?.copyWith(
+                                      color: levelColor(i.level),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 8),
+
+                            Text(
+                              i.detail,
+                              style: t.bodyMedium,
+                              softWrap: true,
+                            ),
+
+                            if (i.hasRecommendation) ...[
+                              const SizedBox(height: 12),
+
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest
+                                      .withValues(alpha: 0.4),
+                                  borderRadius:
+                                  BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.lightbulb_outline_rounded,
+                                      size: 18,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+
+                                    const SizedBox(width: 8),
+
+                                    Expanded(
+                                      child: Text(
+                                        i.recommendation!,
+                                        style: t.bodySmall,
+                                        softWrap: true,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-
-                title: Text(i.title),
-                subtitle: Text(i.detail),
               ),
             )
         else
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        !h.connected
+                            ? Icons.bluetooth_disabled_rounded
+                            : !canAnalyze
+                            ? Icons.monitor_heart_outlined
+                            : Icons.analytics_outlined,
+                        size: 32,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onPrimaryContainer,
+                      ),
+                    ),
 
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.analytics_outlined,
-                    size: 48,
-                    color: Colors.grey,
-                  ),
+                    const SizedBox(height: 16),
 
-                  const SizedBox(height: 12),
+                    Text(
+                      !h.connected
+                          ? 'No Device Connected'
+                          : !canAnalyze
+                          ? 'Incomplete Health Data'
+                          : 'No Insights Available',
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                      style: t.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
 
-                  Text(
-                    !h.connected
-                        ? 'No Device Connected'
-                        : !canAnalyze
-                        ? 'Incomplete Health Data'
-                        : 'No Insights Available',
+                    const SizedBox(height: 8),
 
-                    style: t.titleMedium,
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Text(
-                    !h.connected
-                        ? 'Connect a compatible BLE device '
-                        'or enable Demo Mode.'
-                        : !canAnalyze
-                        ? 'Some sensor readings are missing. '
-                        'Full analysis is disabled until '
-                        'the AI service supports partial data.'
-                        : 'No analysis results are available.',
-
-                    textAlign: TextAlign.center,
-                    style: t.bodyMedium,
-                  ),
-                ],
+                    Text(
+                      !h.connected
+                          ? 'Connect a compatible BLE device '
+                          'or enable Demo Mode.'
+                          : !canAnalyze
+                          ? 'Some sensor readings are missing. '
+                          'Full analysis is disabled until '
+                          'the AI service supports partial data.'
+                          : 'No analysis results are available.',
+                      textAlign: TextAlign.center,
+                      softWrap: true,
+                      style: t.bodyMedium?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
