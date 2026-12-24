@@ -54,6 +54,135 @@ class DeviceScreen extends StatelessWidget {
     return Colors.green;
   }
 
+  Widget _readingRow(IconData icon, Color color, String reading) {
+    return Row(
+      children: [
+        Icon(icon, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text(reading)),
+      ],
+    );
+  }
+
+  Widget _serviceTile({
+    required HealthProvider h,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String source,
+    required bool received,
+  }) {
+    final available = h.connected && received;
+    final String status;
+
+    if (!h.connected) {
+      status = 'Not connected';
+    } else if (h.demoMode) {
+      status = available ? 'Simulated reading' : 'Unavailable';
+    } else {
+      status = available ? 'Reading received' : 'No reading received';
+    }
+
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(title),
+      subtitle: Text(
+        h.demoMode ? status : '$source\n$status',
+      ),
+      trailing: Icon(
+        available
+            ? h.demoMode
+            ? Icons.science_outlined
+            : Icons.check_circle
+            : Icons.remove_circle_outline,
+        color: available
+            ? h.demoMode
+            ? Colors.orange
+            : Colors.green
+            : Colors.grey,
+      ),
+    );
+  }
+
+  Widget _measurementControls(BuildContext context, HealthProvider h) {
+    final theme = Theme.of(context);
+    final canSend = h.canRequestMoyoungMeasurement &&
+        !h.measurementCommandBusy &&
+        !h.syncing &&
+        !h.connecting;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Moyoung V2 controls', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(
+              h.canRequestMoyoungMeasurement
+                  ? 'Experimental remote commands. Readings update only '
+                  'when the watch sends a measurement.'
+                  : 'Measurement command channel is unavailable. '
+                  'Try starting measurements directly on the watch.',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (h.measurementCommandBusy) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+              const SizedBox(height: 6),
+              const Text('Sending command…'),
+            ],
+            const SizedBox(height: 16),
+            const Text('Heart rate'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: canSend ? h.startHeartRateMeasurement : null,
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Start heart rate'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: canSend ? h.stopHeartRateMeasurement : null,
+                  icon: const Icon(Icons.stop),
+                  label: const Text('Stop'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Text('SpO₂'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: canSend ? h.startSpO2Measurement : null,
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Start SpO₂'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: canSend ? h.stopSpO2Measurement : null,
+                  icon: const Icon(Icons.stop),
+                  label: const Text('Stop'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'For blood pressure, start a measurement on the watch if '
+                  'available. Remote blood-pressure commands are not implemented.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final h = context.watch<HealthProvider>();
@@ -215,26 +344,65 @@ class DeviceScreen extends StatelessWidget {
 
                 const SizedBox(height: 16),
 
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.favorite,
-                      color: Colors.red,
-                    ),
-
-                    const SizedBox(width: 8),
-
-                    Expanded(
-                      child: Text(
-                        h.connected && h.hasHeartRate
-                            ? 'Heart Rate: '
-                            '${h.heartRate.toStringAsFixed(0)} BPM'
-                            : 'Heart Rate: Unavailable',
-                      ),
-                    ),
-                  ],
+                _readingRow(
+                  Icons.favorite,
+                  Colors.red,
+                  h.connected && h.hasHeartRate
+                      ? 'Heart Rate: ${h.heartRate.round()} bpm'
+                      : 'Heart Rate: Unavailable',
                 ),
+                const SizedBox(height: 16),
 
+                _readingRow(
+                  Icons.air,
+                  Colors.blue,
+                  h.connected && h.hasSpO2
+                      ? 'SpO₂: ${h.spo2.round()}%'
+                      : 'SpO₂: Unavailable',
+                ),
+                const SizedBox(height: 16),
+
+                _readingRow(
+                  Icons.speed,
+                  Colors.purple,
+                  h.connected && h.hasBloodPressure
+                      ? 'Blood Pressure: ${h.systolic.round()}/'
+                      '${h.diastolic.round()} mmHg'
+                      : 'Blood Pressure: Unavailable',
+                ),
+                const SizedBox(height: 16),
+
+                _readingRow(
+                  Icons.thermostat,
+                  Colors.orange,
+                  h.connected && h.hasTemperature
+                      ? 'Temperature: ${h.temperature.toStringAsFixed(1)} °C'
+                      : 'Temperature: Unavailable',
+                ),
+                const SizedBox(height: 16),
+                _readingRow(
+                  Icons.directions_walk,
+                  Colors.teal,
+                  h.connected && h.hasActivityData
+                      ? 'Steps: ${h.steps}'
+                      : 'Steps: Unavailable',
+                ),
+                const SizedBox(height: 16),
+                _readingRow(
+                  Icons.local_fire_department,
+                  Colors.deepOrange,
+                  h.connected && h.healthData.calories != null
+                      ? 'Estimated calories: ${h.healthData.calories!.round()} kcal'
+                      : 'Calories: Unavailable',
+                ),
+                const SizedBox(height: 16),
+                _readingRow(
+                  Icons.route,
+                  Colors.blue,
+                  h.connected && h.healthData.distance != null
+                      ? 'Distance: ${h.healthData.distance!.toStringAsFixed(2)} km'
+                      : 'Distance: Unavailable',
+                ),
                 const SizedBox(height: 16),
 
                 Row(
@@ -259,7 +427,8 @@ class DeviceScreen extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: h.connected &&
                             !h.syncing &&
-                            !h.connecting
+                            !h.connecting &&
+                            !h.measurementCommandBusy
                             ? h.syncData
                             : null,
 
@@ -285,7 +454,9 @@ class DeviceScreen extends StatelessWidget {
                       const SizedBox(width: 8),
 
                       OutlinedButton(
-                        onPressed: h.connecting || h.syncing
+                        onPressed: h.connecting ||
+                            h.syncing ||
+                            h.measurementCommandBusy
                             ? null
                             : h.disconnect,
 
@@ -323,6 +494,23 @@ class DeviceScreen extends StatelessWidget {
               ),
             ),
           ),
+        ],
+
+        if (h.connected && !h.demoMode && !h.connecting) ...[
+          const SizedBox(height: 8),
+          if (h.supportsMoyoungV2)
+            _measurementControls(context, h)
+          else
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('Waiting for BLE measurements'),
+                subtitle: Text(
+                  'Start a measurement on the watch if available. '
+                      'HealthSync displays compatible notifications when received.',
+                ),
+              ),
+            ),
         ],
 
         const SizedBox(height: 12),
@@ -520,57 +708,63 @@ class DeviceScreen extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        const SectionTitle('Supported Health Services'),
+        const SectionTitle('Measurement data sources'),
 
         Card(
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.favorite,
-                  color: Colors.red,
-                ),
-
-                title: const Text('Heart Rate'),
-
-                subtitle: const Text(
-                  'Service: 180D | Characteristic: 2A37',
-                ),
-
-                trailing: Icon(
-                  h.connected && h.hasHeartRate
-                      ? Icons.check_circle
-                      : Icons.remove_circle_outline,
-
-                  color: h.connected && h.hasHeartRate
-                      ? Colors.green
-                      : Colors.grey,
-                ),
+              _serviceTile(
+                h: h,
+                icon: Icons.favorite,
+                color: Colors.red,
+                title: 'Heart Rate',
+                source: '180D / 2A37 or Moyoung V2 FEE3',
+                received: h.hasHeartRate,
               ),
-
               const Divider(height: 1),
-
-              ListTile(
-                leading: const Icon(
-                  Icons.battery_full,
-                  color: Colors.green,
-                ),
-
-                title: const Text('Battery Level'),
-
-                subtitle: const Text(
-                  'Service: 180F | Characteristic: 2A19',
-                ),
-
-                trailing: Icon(
-                  h.connected && h.hasBattery
-                      ? Icons.check_circle
-                      : Icons.remove_circle_outline,
-
-                  color: h.connected && h.hasBattery
-                      ? Colors.green
-                      : Colors.grey,
-                ),
+              _serviceTile(
+                h: h,
+                icon: Icons.air,
+                color: Colors.blue,
+                title: 'SpO₂',
+                source: 'Moyoung V2 FEEA / FEE3 (0x6B)',
+                received: h.hasSpO2,
+              ),
+              const Divider(height: 1),
+              _serviceTile(
+                h: h,
+                icon: Icons.speed,
+                color: Colors.purple,
+                title: 'Blood Pressure',
+                source: 'Moyoung V2 FEEA / FEE3 (0x69)',
+                received: h.hasBloodPressure,
+              ),
+              const Divider(height: 1),
+              _serviceTile(
+                h: h,
+                icon: Icons.battery_full,
+                color: Colors.green,
+                title: 'Battery Level',
+                source: '180F / 2A19',
+                received: h.hasBattery,
+              ),
+              const Divider(height: 1),
+              _serviceTile(
+                h: h,
+                icon: Icons.directions_walk,
+                color: Colors.teal,
+                title: 'Steps, Distance & Calories',
+                source: 'Moyoung V2 FEEA / FEE1',
+                received: h.hasActivityData,
+              ),
+              const Divider(height: 1),
+              _serviceTile(
+                h: h,
+                icon: Icons.thermostat,
+                color: Colors.orange,
+                title: 'Temperature',
+                source: 'Health Thermometer 1809 / 2A1C',
+                received: h.hasTemperature,
               ),
             ],
           ),
@@ -609,11 +803,12 @@ class DeviceScreen extends StatelessWidget {
                   h.demoMode
                       ? 'Demo mode is active. All health readings '
                       'are simulated for testing purposes.'
-                      : 'Real BLE devices must expose compatible '
-                      'Heart Rate (0x180D) or Battery (0x180F) '
-                      'services to provide those readings. '
-                      'Unsupported health measurements '
-                      'are displayed as unavailable.',
+                      : 'Compatible watches may report heart rate, SpO₂, '
+                      'blood pressure, battery and activity. Readings are the latest '
+                      'values received, not necessarily continuous. '
+                      'Sync Data refreshes battery and activity where supported. '
+                      'Temperature requires a compatible thermometer service. '
+                      'Watch readings and calorie estimates are informational.',
 
                   style: t.bodySmall,
                 ),

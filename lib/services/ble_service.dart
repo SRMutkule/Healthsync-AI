@@ -1,426 +1,861 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class BleService {
-  // Standard BLE service UUIDs
   static final Guid heartRateService = Guid('180D');
   static final Guid batteryService = Guid('180F');
-
-  // Standard BLE characteristic UUIDs
   static final Guid heartRateCharacteristic = Guid('2A37');
   static final Guid batteryCharacteristic = Guid('2A19');
 
-  BluetoothDevice? _device;
+  static final Guid deviceInformationService = Guid('180A');
+  static final Guid manufacturerCharacteristic = Guid('2A29');
+  static final Guid moyoungService = Guid('FEEA');
+  static final Guid moyoungActivity = Guid('FEE1');
+  static final Guid thermometerService = Guid('1809');
+  static final Guid temperatureMeasurement = Guid('2A1C');
+  static final Guid moyoungWrite = Guid('FEE2');
+  static final Guid moyoungNotify = Guid('FEE3');
 
-  StreamSubscription<List<int>>? _heartRateSubscription;
+  BluetoothDevice? _device;
+  BluetoothCharacteristic? _batteryChar;
+  BluetoothCharacteristic? _moyoungWriteChar;
+  BluetoothCharacteristic? _activityChar;
+
   StreamSubscription<List<int>>? _heartRateSub;
   StreamSubscription<List<int>>? _batterySubscription;
-  StreamSubscription<BluetoothConnectionState>?
-  _connectionSubscription;
+  StreamSubscription<List<int>>? _moyoungSub;
+  StreamSubscription<List<int>>? _activitySub;
+  StreamSubscription<List<int>>? _temperatureSub;
+  StreamSubscription<BluetoothConnectionState>? _connectionSubscription;
 
-  final StreamController<int> _heartRateController =
-  StreamController<int>.broadcast();
-
-  final _batteryController =
-  StreamController<int>.broadcast();
-
-  final _connectionController =
-  StreamController<bool>.broadcast();
-
-  BluetoothCharacteristic? _batteryChar;
+  final _heartRateController = StreamController<int>.broadcast();
+  final _batteryController = StreamController<int>.broadcast();
+  final _spo2Controller = StreamController<double>.broadcast();
+  final _bpController =
+  StreamController<({int systolic, int diastolic})>.broadcast();
+  final _activityController =
+  StreamController<({int steps, double distanceKm, double calories})>.broadcast();
+  final _temperatureController = StreamController<double>.broadcast();
+  final _connectionController = StreamController<bool>.broadcast();
 
   bool _connected = false;
+  bool _connecting = false;
+  bool _disposed = false;
+  bool _moyoungV2 = false;
+  int _session = 0;
+  Future<void>? _disconnectTask;
+  Future<void>? _disposeTask;
 
-  // Getters
+  final List<int> _moyoungBuffer = [];
+
   BluetoothDevice? get device => _device;
-
-  bool get isConnected => _connected;
+  bool get isConnected => _connected && !_disposed;
+  bool get supportsMoyoungV2 => isConnected && _moyoungV2;
+  bool get canRequestMoyoungMeasurement =>
+      supportsMoyoungV2 && _moyoungWriteChar != null && _moyoungSub != null;
 
   String get deviceName {
-    final name = _device?.platformName ?? '';
-    return name.isEmpty ? 'Unknown Device' : name;
+    final d = _device;
+    if (d == null) return 'Unknown Device';
+    return d.platformName.isEmpty ? d.remoteId.str : d.platformName;
   }
 
-  // Streams
-  Stream<int> get heartRateStream =>
-      _heartRateController.stream;
+  Stream<int> get heartRateStream => _heartRateController.stream;
+  Stream<int> get batteryStream => _batteryController.stream;
+  Stream<double> get spo2Stream => _spo2Controller.stream;
+  Stream<({int systolic, int diastolic})> get bloodPressureStream =>
+      _bpController.stream;
+  Stream<({int steps, double distanceKm, double calories})> get activityStream =>
+      _activityController.stream;
+  Stream<double> get temperatureStream => _temperatureController.stream;
+  Stream<bool> get connectionStream => _connectionController.stream;
+  Stream<List<ScanResult>> get scanResults => FlutterBluePlus.scanResults;
+  Stream<bool> get isScanning => FlutterBluePlus.isScanning;
+  Stream<BluetoothAdapterState> get adapterState => FlutterBluePlus.adapterState;
 
-  Stream<int> get batteryStream =>
-      _batteryController.stream;
+  void _log(String message) {
+    if (kDebugMode) debugPrint('[BleService] $message');
+  }
 
-  Stream<bool> get connectionStream =>
-      _connectionController.stream;
+  void _checkNotDisposed() {
+    if (_disposed) throw StateError('BLE service has been disposed.');
+  }
 
-  Stream<List<ScanResult>> get scanResults =>
-      FlutterBluePlus.scanResults;
+  bool _isSessionActive(int session) =>
+      !_disposed && _connected && _session == session;
 
-  Stream<bool> get isScanning =>
-      FlutterBluePlus.isScanning;
+  void _requireActiveSession(int session) {
+    if (!_isSessionActive(session)) {
+      throw StateError('BLE device is no longer connected.');
+    }
+  }
 
-  Stream<BluetoothAdapterState> get adapterState =>
-      FlutterBluePlus.adapterState;
-
-  // Request Android Bluetooth permissions
   Future<void> requestPermissions() async {
-    if (!Platform.isAndroid) return;
+    _checkNotDisposed();
+    if (kIsWeb || !Platform.isAndroid) return;
 
     final permissions = await [
       Permission.bluetoothScan,
       Permission.bluetoothConnect,
     ].request();
 
-    final scanPermission =
-    permissions[Permission.bluetoothScan];
-
-    final connectPermission =
-    permissions[Permission.bluetoothConnect];
-
-    // Android 12 and above
-    if (scanPermission == PermissionStatus.granted &&
-        connectPermission == PermissionStatus.granted) {
+    if (permissions[Permission.bluetoothScan]?.isGranted == true &&
+        permissions[Permission.bluetoothConnect]?.isGranted == true) {
       return;
     }
 
-    // Older Android versions may require location.
-    final location = await Permission.location.request();
-
+    // Legacy Android fallback. Native BLE operations still enforce
+    // Bluetooth permissions on Android 12 and newer.
+    final location = await Permission.locationWhenInUse.request();
     if (!location.isGranted) {
-      throw Exception(
-        'Required Bluetooth permissions were not granted.',
-      );
+      throw StateError('Required Bluetooth permissions were not granted.');
     }
   }
 
-  // Check Bluetooth availability
   Future<void> checkBluetooth() async {
+    _checkNotDisposed();
+
     if (!await FlutterBluePlus.isSupported) {
-      throw Exception(
-        'Bluetooth LE is not supported on this device.',
-      );
+      throw StateError('Bluetooth LE is not supported on this device.');
     }
 
     final state = await FlutterBluePlus.adapterState
-        .where((state) =>
-    state != BluetoothAdapterState.unknown)
+        .where((value) => value != BluetoothAdapterState.unknown)
         .first
         .timeout(const Duration(seconds: 10));
 
     if (state != BluetoothAdapterState.on) {
-      throw Exception('Please enable Bluetooth.');
+      throw StateError('Please enable Bluetooth.');
     }
   }
 
-  // Scan nearby BLE devices
   Future<void> scan() async {
     await requestPermissions();
     await checkBluetooth();
+    _checkNotDisposed();
 
     if (FlutterBluePlus.isScanningNow) {
       await FlutterBluePlus.stopScan();
     }
 
-    await FlutterBluePlus.startScan(
-      timeout: const Duration(seconds: 10),
-    );
+    _checkNotDisposed();
+    await FlutterBluePlus.startScan(timeout: const Duration(seconds: 10));
   }
 
-  // Stop scanning
   Future<void> stopScan() async {
-    await FlutterBluePlus.stopScan();
+    if (FlutterBluePlus.isScanningNow) {
+      await FlutterBluePlus.stopScan();
+    }
   }
 
-  // Connect to a real BLE device
   Future<void> connect(BluetoothDevice device) async {
-    await requestPermissions();
-    await checkBluetooth();
-    await stopScan();
+    _checkNotDisposed();
+    if (_connecting) throw StateError('A connection is already in progress.');
 
-    if (_device != null) {
-      await disconnect();
-    }
-
-    _device = device;
+    _connecting = true;
+    int? session;
 
     try {
+      await requestPermissions();
+      await checkBluetooth();
+      await stopScan();
+      await disconnect();
+      _checkNotDisposed();
+
+      session = ++_session;
+      final activeSession = session;
+      _device = device;
+
       await device.connect(
         license: License.nonprofit,
         timeout: const Duration(seconds: 20),
       );
 
+      if (_disposed || _session != activeSession) {
+        await device.disconnect();
+        throw StateError('BLE connection cancelled.');
+      }
+
       _connected = true;
-      _connectionController.add(true);
+      _connectionSubscription = device.connectionState.listen((state) {
+        if (state == BluetoothConnectionState.disconnected &&
+            _isSessionActive(activeSession)) {
+          _handleRemoteDisconnect();
+        }
+      });
 
-      // Listen for connection changes
-      _connectionSubscription =
-          device.connectionState.listen((state) {
-            if (state ==
-                BluetoothConnectionState.disconnected) {
-              _connected = false;
-              _connectionController.add(false);
-              _clearCharacteristicSubscriptions();
-            }
-          });
+      if (!_connectionController.isClosed) {
+        _connectionController.add(true);
+      }
 
-      // Discover available BLE services
       await discoverServices();
-
-    } catch (e) {
-      await disconnect();
+      _requireActiveSession(activeSession);
+      _log('Device connected.');
+    } catch (_) {
+      if (session != null && _session == session) {
+        try {
+          await disconnect();
+        } catch (error) {
+          _log('Connection cleanup failed: $error');
+        }
+      }
       rethrow;
+    } finally {
+      _connecting = false;
     }
   }
 
-  // Discover GATT services and characteristics
   Future<void> discoverServices() async {
-    final device = _device;
+    final session = _session;
+    _requireActiveSession(session);
 
-    if (device == null || !_connected) {
-      throw Exception('No BLE device connected.');
-    }
+    final d = _device!;
+    final services = await d.discoverServices();
+    _requireActiveSession(session);
 
-    bool heartRateFound = false;
-    bool batteryFound = false;
+    await _clearCharacteristicSubscriptions();
+    _requireActiveSession(session);
 
-    final services = await device.discoverServices();
-
-    debugPrint('Total services: ${services.length}');
+    BluetoothCharacteristic? hr;
+    BluetoothCharacteristic? battery;
+    BluetoothCharacteristic? manufacturer;
+    BluetoothCharacteristic? vendorWrite;
+    BluetoothCharacteristic? vendorNotify;
+    BluetoothCharacteristic? vendorActivity;
+    BluetoothCharacteristic? thermometer;
 
     for (final service in services) {
-      debugPrint('Service UUID: ${service.uuid}');
+      _log('Service UUID: ${service.uuid}');
 
-      for (final characteristic
-      in service.characteristics) {
-        debugPrint(
-          'Characteristic UUID: ${characteristic.uuid}',
-        );
+      for (final c in service.characteristics) {
+        _log('Characteristic UUID: ${c.uuid}');
 
-        // Heart rate
         if (service.uuid == heartRateService &&
-            characteristic.uuid ==
-                heartRateCharacteristic) {
-          heartRateFound = true;
-          debugPrint('Heart Rate Characteristic FOUND');
-          debugPrint('Notify supported: ${characteristic.properties.notify}');
-          try {
-            await _subscribeHeartRate(characteristic);
-
-            debugPrint(
-              'Heart Rate isNotifying: ${characteristic.isNotifying}',
-            );
-          } catch (e) {
-            debugPrint('Heart Rate subscription failed: $e');
-          }
-        }
-
-        // Battery
-        if (service.uuid == batteryService &&
-            characteristic.uuid ==
-                batteryCharacteristic) {
-          _batteryChar = characteristic;
-          batteryFound = true;
-
-          debugPrint('Battery Characteristic FOUND');
-
-          try {
-            await _subscribeBattery(characteristic);
-          } catch (e) {
-            debugPrint('Battery subscription failed: $e');
+            c.uuid == heartRateCharacteristic) {
+          hr = c;
+        } else if (service.uuid == batteryService &&
+            c.uuid == batteryCharacteristic) {
+          battery = c;
+        } else if (service.uuid == deviceInformationService &&
+            c.uuid == manufacturerCharacteristic &&
+            c.properties.read) {
+          manufacturer = c;
+        } else if (service.uuid == thermometerService &&
+            c.uuid == temperatureMeasurement) {
+          thermometer = c;
+        } else if (service.uuid == moyoungService) {
+          if (c.uuid == moyoungWrite && c.properties.writeWithoutResponse) {
+            vendorWrite = c;
+          } else if (c.uuid == moyoungNotify) {
+            vendorNotify = c;
+          } else if (c.uuid == moyoungActivity) {
+            vendorActivity = c;
           }
         }
       }
     }
-    debugPrint('Heart Rate Found: $heartRateFound');
-    debugPrint('Battery Found: $batteryFound');
-  }
 
-  // Subscribe to real-time heart-rate data
-  Future<void> _subscribeHeartRate(
-      BluetoothCharacteristic characteristic,
-      ) async {
-    await _heartRateSub?.cancel();
+    if (hr != null) {
+      try {
+        await _subscribeHeartRate(hr, session);
+      } catch (error) {
+        _log('Heart-rate subscription failed: $error');
+      }
+    }
+    _requireActiveSession(session);
 
-    if (!characteristic.properties.notify &&
-        !characteristic.properties.indicate) {
-      debugPrint('Heart rate notifications not supported');
-      return;
+    if (battery != null) {
+      _batteryChar = battery;
+      try {
+        await _subscribeBattery(battery, session);
+      } catch (error) {
+        _log('Battery setup failed: $error');
+      }
+    }
+    _requireActiveSession(session);
+
+    if ((vendorNotify != null || vendorActivity != null) &&
+        manufacturer != null) {
+      try {
+        final value = await manufacturer.read();
+        _requireActiveSession(session);
+
+        final name = String.fromCharCodes(value)
+            .replaceAll('\u0000', '')
+            .trim()
+            .toUpperCase();
+
+        _moyoungV2 = name == 'MOYOUNG-V2';
+        _log('Moyoung V2 recognized: $_moyoungV2');
+      } catch (error) {
+        _log('Could not identify the Moyoung protocol: $error');
+      }
     }
 
-    _heartRateSub = characteristic.onValueReceived.listen(
-          (value) {
-        debugPrint('Heart rate packet received');
-        _parseHeartRate(value);
-      },
-      onError: (Object error) {
-        debugPrint('Heart rate stream error: $error');
-      },
-    );
+    _requireActiveSession(session);
+
+    if (_moyoungV2 && vendorActivity != null) {
+      _activityChar = vendorActivity;
+      try {
+        await _subscribeActivity(vendorActivity, session);
+      } catch (error) {
+        _log('Activity setup failed: $error');
+      }
+    }
+    _requireActiveSession(session);
+
+    if (thermometer != null) {
+      try {
+        await _subscribeTemperature(thermometer, session);
+      } catch (error) {
+        _log('Temperature subscription failed: $error');
+      }
+    }
+    _requireActiveSession(session);
+
+    if (_moyoungV2 && vendorNotify != null) {
+      try {
+        await _subscribeMoyoung(vendorNotify, session);
+        _requireActiveSession(session);
+        _moyoungWriteChar = vendorWrite;
+      } catch (error) {
+        _log('Moyoung subscription failed: $error');
+      }
+    } else if (vendorNotify != null) {
+      _log('Moyoung notifications skipped: protocol version unverified.');
+    }
+
+    _requireActiveSession(session);
+  }
+
+  Future<void> _subscribeHeartRate(
+      BluetoothCharacteristic c,
+      int session,
+      ) async {
+    if (!c.properties.notify && !c.properties.indicate) return;
+    _requireActiveSession(session);
+
+    final sub = c.onValueReceived.listen((value) {
+      if (_isSessionActive(session)) _parseHeartRate(value);
+    }, onError: (Object error) {
+      _log('Heart-rate stream error: $error');
+    });
+
+    _heartRateSub = sub;
 
     try {
-      await characteristic.setNotifyValue(true);
-
-      debugPrint(
-        'Heart rate notifications enabled: '
-            '${characteristic.isNotifying}',
-      );
-    } catch (e) {
-      await _heartRateSub?.cancel();
-      _heartRateSub = null;
-      debugPrint('Failed to enable heart rate notifications');
+      await c.setNotifyValue(true);
+      _requireActiveSession(session);
+      _log('Heart rate notifications enabled: ${c.isNotifying}');
+    } catch (_) {
+      if (identical(_heartRateSub, sub)) _heartRateSub = null;
+      await sub.cancel();
       rethrow;
     }
   }
 
-  // Parse standard BLE Heart Rate Measurement
   void _parseHeartRate(List<int> value) {
     if (value.length < 2) return;
 
     final flags = value[0];
     final is16Bit = (flags & 0x01) != 0;
-
-    final int bpm;
-
-    if (is16Bit) {
-      if (value.length < 3) return;
-
-      bpm = value[1] | (value[2] << 8);
-    } else {
-      bpm = value[1];
-    }
+    if (is16Bit && value.length < 3) return;
 
     final contactSupported = (flags & 0x04) != 0;
     final contactDetected = (flags & 0x02) != 0;
+    if (contactSupported && !contactDetected) return;
 
-    if (contactSupported && !contactDetected) {
-      debugPrint('Heart rate sensor contact not detected');
-      return;
-    }
-
-    if (bpm <= 0 || _heartRateController.isClosed) {
-      return;
-    }
-
-    _heartRateController.add(bpm);
-
-    debugPrint('Real heart rate measurement received');
+    final bpm = is16Bit ? value[1] | (value[2] << 8) : value[1];
+    _publishHeartRate(bpm);
   }
 
+  void _publishHeartRate(int bpm) {
+    if (isConnected && bpm > 0 && !_heartRateController.isClosed) {
+      _heartRateController.add(bpm);
+      _log('Heart rate measurement received.');
+    }
+  }
 
-  // Subscribe to battery level
   Future<void> _subscribeBattery(
-      BluetoothCharacteristic characteristic,
+      BluetoothCharacteristic c,
+      int session,
       ) async {
-    await _batterySubscription?.cancel();
+    _requireActiveSession(session);
 
-    if (characteristic.properties.notify ||
-        characteristic.properties.indicate) {
-      _batterySubscription =
-          characteristic.onValueReceived.listen(
-            _parseBattery,
-          );
+    if (c.properties.notify || c.properties.indicate) {
+      final sub = c.onValueReceived.listen((value) {
+        if (_isSessionActive(session)) _parseBattery(value);
+      }, onError: (Object error) {
+        _log('Battery stream error: $error');
+      });
 
-      await characteristic.setNotifyValue(true);
+      _batterySubscription = sub;
+
+      try {
+        await c.setNotifyValue(true);
+        _requireActiveSession(session);
+      } catch (error) {
+        if (identical(_batterySubscription, sub)) {
+          _batterySubscription = null;
+        }
+        await sub.cancel();
+        _log('Battery notifications unavailable: $error');
+      }
     }
 
-    if (characteristic.properties.read) {
-      final value = await characteristic.read();
-      _parseBattery(value);
-    }
+    _requireActiveSession(session);
+    if (c.properties.read) await _readBattery(c, session);
   }
 
-  // Parse standard battery percentage
+  Future<void> _readBattery(
+      BluetoothCharacteristic c,
+      int session,
+      ) async {
+    final value = await c.read();
+    _requireActiveSession(session);
+
+    // onValueReceived also emits successful characteristic reads.
+    if (_batterySubscription == null) _parseBattery(value);
+  }
+
   void _parseBattery(List<int> value) {
-    if (value.isEmpty) return;
+    if (!isConnected ||
+        value.isEmpty ||
+        value[0] < 0 ||
+        value[0] > 100 ||
+        _batteryController.isClosed) {
+      return;
+    }
 
-    final battery = value[0];
-
-    if (battery < 0 || battery > 100) return;
-
-    _batteryController.add(battery);
-
-    debugPrint('Real Battery Level: $battery%');
+    _batteryController.add(value[0]);
+    _log('Battery measurement received.');
   }
 
-  // Manually refresh battery information
+  Future<void> _subscribeActivity(
+      BluetoothCharacteristic c,
+      int session,
+      ) async {
+    _requireActiveSession(session);
+
+    if (c.properties.notify || c.properties.indicate) {
+      final sub = c.onValueReceived.listen(
+            (value) {
+          if (!_isSessionActive(session)) return;
+
+          _debugActivityPacket(value);
+          _parseActivity(value);
+        },
+        onError: (Object error) {
+          _log('Activity stream error: $error');
+        },
+      );
+
+      _activitySub = sub;
+
+      try {
+        await c.setNotifyValue(true);
+        _requireActiveSession(session);
+        _log('FEE1 activity notifications enabled: ${c.isNotifying}');
+      } catch (error) {
+        if (identical(_activitySub, sub)) {
+          _activitySub = null;
+        }
+
+        await sub.cancel();
+        _log('Activity notifications unavailable: $error');
+      }
+    }
+    _requireActiveSession(session);
+    if (c.properties.read) await _readActivity(c, session);
+  }
+
+  Future<void> _readActivity(
+      BluetoothCharacteristic c,
+      int session,
+      ) async {
+    final value = await c.read();
+    _requireActiveSession(session);
+
+    // Successful reads also emit through onValueReceived.
+    if (_activitySub == null) _parseActivity(value);
+  }
+
+  void _parseActivity(List<int> value) {
+    if (!supportsMoyoungV2 ||
+        value.length != 9 ||
+        _activityController.isClosed) {
+      return;
+    }
+
+    int u24(int offset) =>
+        value[offset] | (value[offset + 1] << 8) |
+        (value[offset + 2] << 16);
+
+    final steps = u24(0);
+    final distanceMeters = u24(3);
+    final calories = u24(6);
+
+    // Ignore all-ones sentinel values; zero is a valid daily total.
+    if (steps == 0xFFFFFF ||
+        distanceMeters == 0xFFFFFF ||
+        calories == 0xFFFFFF) {
+      return;
+    }
+
+    _activityController.add((
+    steps: steps,
+    distanceKm: distanceMeters / 1000.0,
+    calories: calories.toDouble(),
+    ));
+    _log('FEE1 activity snapshot received.');
+  }
+
+  Future<void> _subscribeTemperature(
+      BluetoothCharacteristic c,
+      int session,
+      ) async {
+    if (!c.properties.indicate && !c.properties.notify) return;
+    _requireActiveSession(session);
+
+    final sub = c.onValueReceived.listen((value) {
+      if (_isSessionActive(session)) _parseTemperature(value);
+    }, onError: (Object error) {
+      _log('Temperature stream error: $error');
+    });
+    _temperatureSub = sub;
+
+    try {
+      await c.setNotifyValue(true);
+      _requireActiveSession(session);
+      _log('Temperature measurement subscription enabled.');
+    } catch (_) {
+      if (identical(_temperatureSub, sub)) _temperatureSub = null;
+      await sub.cancel();
+      rethrow;
+    }
+  }
+
+  void _parseTemperature(List<int> value) {
+    if (!isConnected || value.length < 5 ||
+        _temperatureController.isClosed) {
+      return;
+    }
+
+    final flags = value[0];
+    if ((flags & 0xF8) != 0) return;
+    final expectedLength = 5 +
+        ((flags & 0x02) != 0 ? 7 : 0) +
+        ((flags & 0x04) != 0 ? 1 : 0);
+    if (value.length != expectedLength) return;
+
+    final rawMantissa = value[1] | (value[2] << 8) | (value[3] << 16);
+    final rawExponent = value[4];
+
+    // IEEE 11073 FLOAT special values.
+    if (rawExponent == 0 &&
+        (rawMantissa == 0x7FFFFE ||
+            rawMantissa == 0x7FFFFF ||
+            rawMantissa == 0x800000 ||
+            rawMantissa == 0x800001 ||
+            rawMantissa == 0x800002)) {
+      return;
+    }
+
+    final mantissa = rawMantissa >= 0x800000
+        ? rawMantissa - 0x1000000
+        : rawMantissa;
+    final exponent = rawExponent >= 128 ? rawExponent - 256 : rawExponent;
+    final measurement = (mantissa * math.pow(10, exponent)).toDouble();
+    final celsius = (flags & 0x01) != 0
+        ? (measurement - 32) * 5 / 9
+        : measurement;
+
+    if (!celsius.isFinite || celsius <= 0) return;
+
+    _temperatureController.add(celsius);
+    _log('Temperature measurement received.');
+  }
+
+  Future<void> _subscribeMoyoung(
+      BluetoothCharacteristic c,
+      int session,
+      ) async {
+    if (!c.properties.notify && !c.properties.indicate) {
+      throw StateError('FEE3 does not support notifications.');
+    }
+
+    _requireActiveSession(session);
+
+    final sub = c.onValueReceived.listen((value) {
+      if (_isSessionActive(session)) _receiveMoyoungFragment(value);
+    }, onError: (Object error) {
+      _moyoungBuffer.clear();
+      _log('Moyoung stream error: $error');
+    });
+
+    _moyoungSub = sub;
+
+    try {
+      await c.setNotifyValue(true);
+      _requireActiveSession(session);
+      _log('Moyoung notifications enabled: ${c.isNotifying}');
+    } catch (_) {
+      if (identical(_moyoungSub, sub)) _moyoungSub = null;
+      await sub.cancel();
+      _moyoungBuffer.clear();
+      rethrow;
+    }
+  }
+
+  void _receiveMoyoungFragment(List<int> fragment) {
+    if (fragment.isEmpty) return;
+    _moyoungBuffer.addAll(fragment);
+
+    while (_moyoungBuffer.length >= 2) {
+      if (_moyoungBuffer[0] != 0xFE || _moyoungBuffer[1] != 0xEA) {
+        _moyoungBuffer.removeAt(0);
+        continue;
+      }
+
+      if (_moyoungBuffer.length < 5) return;
+
+      if ((_moyoungBuffer[2] & 0xE0) != 0x20) {
+        _moyoungBuffer.removeAt(0);
+        continue;
+      }
+
+      final length =
+      ((_moyoungBuffer[2] & 0x1F) << 8) | _moyoungBuffer[3];
+
+      if (length < 5) {
+        _moyoungBuffer.removeAt(0);
+        continue;
+      }
+
+      if (_moyoungBuffer.length < length) return;
+
+      final packet = _moyoungBuffer.sublist(0, length);
+      _moyoungBuffer.removeRange(0, length);
+      _parseMoyoungData(packet);
+    }
+
+    if (_moyoungBuffer.isNotEmpty && _moyoungBuffer.first != 0xFE) {
+      _moyoungBuffer.clear();
+    }
+  }
+
+  void _parseMoyoungData(List<int> data) {
+    if (!isConnected || data.length < 5) return;
+
+    switch (data[4]) {
+      case 0x6B:
+        if (data.length != 6) return;
+
+        final spo2 = data[5];
+        if (spo2 > 0 && spo2 <= 100 && !_spo2Controller.isClosed) {
+          _spo2Controller.add(spo2.toDouble());
+          _log('SpO2 measurement received.');
+        }
+        break;
+
+      case 0x69:
+        if (data.length != 8 || data[5] != 0) return;
+
+        final systolic = data[6];
+        final diastolic = data[7];
+
+        if (systolic > diastolic &&
+            systolic < 255 &&
+            diastolic > 0 &&
+            !_bpController.isClosed) {
+          _bpController.add((
+          systolic: systolic,
+          diastolic: diastolic,
+          ));
+          _log('Blood pressure packet received.');
+        }
+        break;
+
+      case 0x6D:
+        if (data.length != 6) return;
+
+        final bpm = data[5];
+        if (bpm > 0 && bpm < 255) _publishHeartRate(bpm);
+        break;
+    }
+  }
+
+  // Experimental remote control: use only after testing the specific
+  // start/stop command on your hardware. Never sent automatically.
+  Future<void> startSpO2Measurement() => _writeMoyoungMeasurement(0x6B, true);
+  Future<void> stopSpO2Measurement() => _writeMoyoungMeasurement(0x6B, false);
+  Future<void> startHeartRateMeasurement() =>
+      _writeMoyoungMeasurement(0x6D, true);
+  Future<void> stopHeartRateMeasurement() =>
+      _writeMoyoungMeasurement(0x6D, false);
+
+  Future<void> _writeMoyoungMeasurement(int command, bool start) async {
+    final session = _session;
+    _requireActiveSession(session);
+
+    if (!canRequestMoyoungMeasurement) {
+      throw StateError('Moyoung V2 command channel is not ready.');
+    }
+
+    final c = _moyoungWriteChar!;
+    await c.write(
+      [0xFE, 0xEA, 0x20, 0x06, command, start ? 0x00 : 0xFF],
+      withoutResponse: true,
+    );
+
+    _requireActiveSession(session);
+    _log('Moyoung measurement command sent.');
+  }
+
   Future<void> syncData() async {
-    if (!_connected) {
-      throw Exception('No BLE device connected.');
+    final session = _session;
+    _requireActiveSession(session);
+
+    final battery = _batteryChar;
+    final activity = _activityChar;
+    final failures = <String>[];
+
+    if (battery != null && battery.properties.read) {
+      try {
+        await _readBattery(battery, session);
+      } catch (error) {
+        failures.add('Battery: $error');
+      }
     }
+    _requireActiveSession(session);
 
-    final characteristic = _batteryChar;
-
-    if (characteristic != null &&
-        characteristic.properties.read) {
-      final value = await characteristic.read();
-      _parseBattery(value);
+    if (activity != null && activity.properties.read) {
+      try {
+        await _readActivity(activity, session);
+      } catch (error) {
+        failures.add('Activity: $error');
+      }
     }
+    _requireActiveSession(session);
 
-    // Heart rate updates automatically through
-    // BLE notifications.
+    if (failures.isNotEmpty) {
+      throw StateError(failures.join('; '));
+    }
   }
 
-  // Clear BLE subscriptions
   Future<void> _clearCharacteristicSubscriptions() async {
-    await _heartRateSubscription?.cancel();
-    await _batterySubscription?.cancel();
+    final hr = _heartRateSub;
+    final battery = _batterySubscription;
+    final moyoung = _moyoungSub;
+    final activity = _activitySub;
+    final temperature = _temperatureSub;
 
-    _heartRateSubscription = null;
-    _batterySubscription = null;
-    _batteryChar = null;
     _heartRateSub = null;
+    _batterySubscription = null;
+    _moyoungSub = null;
+    _activitySub = null;
+    _temperatureSub = null;
+    _activityChar = null;
+    _batteryChar = null;
+    _moyoungWriteChar = null;
+    _moyoungV2 = false;
+    _moyoungBuffer.clear();
+
+    await Future.wait<void>([
+      if (hr != null) hr.cancel(),
+      if (battery != null) battery.cancel(),
+      if (moyoung != null) moyoung.cancel(),
+      if (activity != null) activity.cancel(),
+      if (temperature != null) temperature.cancel(),
+    ]);
   }
 
-  // Disconnect from BLE device
-  Future<void> disconnect() async {
-    await _connectionSubscription?.cancel();
-    _connectionSubscription = null;
+  void _handleRemoteDisconnect() {
+    unawaited(disconnect().catchError((Object error) {
+      _log('Remote disconnection cleanup failed: $error');
+    }));
+  }
 
-    await _clearCharacteristicSubscriptions();
+  Future<void> disconnect() {
+    final pending = _disconnectTask;
+    if (pending != null) return pending;
 
-    final device = _device;
+    final task = _disconnectInternal();
+    _disconnectTask = task;
+    return task.whenComplete(() {
+      if (identical(_disconnectTask, task)) _disconnectTask = null;
+    });
+  }
 
+  Future<void> _disconnectInternal() async {
+    final d = _device;
+    final connectionSub = _connectionSubscription;
+
+    ++_session;
     _device = null;
     _connected = false;
+    _connectionSubscription = null;
 
     try {
-      if (device != null) {
-        await device.disconnect();
-      }
+      await connectionSub?.cancel();
+      await _clearCharacteristicSubscriptions();
     } finally {
-      _connectionController.add(false);
+      try {
+        if (d != null) await d.disconnect();
+      } finally {
+        if (d != null && !_connectionController.isClosed) {
+          _connectionController.add(false);
+        }
+      }
     }
   }
 
-  // Release resources
-  Future<void> dispose() async {
+  Future<void> dispose() {
+    if (_disposeTask != null) return _disposeTask!;
+
+    _disposed = true;
+    return _disposeTask = _disposeInternal();
+  }
+
+  Future<void> _disposeInternal() async {
     try {
       await stopScan();
-    } catch (e) {
-      debugPrint('Stop scan error: $e');
+    } catch (error) {
+      _log('Stop scan error: $error');
     }
 
     try {
       await disconnect();
-    } catch (e) {
-      debugPrint('Disconnect error: $e');
+    } catch (error) {
+      _log('Disconnect error: $error');
     }
 
-    await _heartRateSub?.cancel();
-    _heartRateSub = null;
+    await Future.wait<void>([
+      _heartRateController.close(),
+      _batteryController.close(),
+      _spo2Controller.close(),
+      _bpController.close(),
+      _activityController.close(),
+      _temperatureController.close(),
+      _connectionController.close(),
+    ]);
+  }
 
-    if (!_heartRateController.isClosed) {
-      await _heartRateController.close();
-    }
+  void _debugActivityPacket(List<int> value) {
+    if (value.isEmpty) return;
 
-    if (!_batteryController.isClosed) {
-      await _batteryController.close();
-    }
+    final hex = value
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join(' ')
+        .toUpperCase();
 
-    if (!_connectionController.isClosed) {
-      await _connectionController.close();
-    }
+    debugPrint('[BleService] FEE1 Length: ${value.length}');
+    debugPrint('[BleService] FEE1 RAW: $value');
+    debugPrint('[BleService] FEE1 HEX: $hex');
   }
 }
