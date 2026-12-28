@@ -847,15 +847,15 @@ class BleService {
   }
 
   void _debugActivityPacket(List<int> value) {
-    if (value.isEmpty) return;
+    if (!kDebugMode || value.isEmpty) return;
 
     final hex = value
         .map((b) => b.toRadixString(16).padLeft(2, '0'))
         .join(' ')
         .toUpperCase();
 
-    debugPrint('[BleService] FEE1 Length: ${value.length}');
-    debugPrint('[BleService] FEE1 RAW: $value');
-    debugPrint('[BleService] FEE1 HEX: $hex');
+    _log('FEE1 Length: ${value.length}');
+    _log('FEE1 RAW: $value');
+    _log('FEE1 HEX: $hex');
   }
 }

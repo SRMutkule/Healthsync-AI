@@ -199,7 +199,6 @@ class DeviceScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 Row(
                   children: [
                     Container(
@@ -344,73 +343,10 @@ class DeviceScreen extends StatelessWidget {
 
                 const SizedBox(height: 16),
 
-                _readingRow(
-                  Icons.favorite,
-                  Colors.red,
-                  h.connected && h.hasHeartRate
-                      ? 'Heart Rate: ${h.heartRate.round()} bpm'
-                      : 'Heart Rate: Unavailable',
-                ),
-                const SizedBox(height: 16),
-
-                _readingRow(
-                  Icons.air,
-                  Colors.blue,
-                  h.connected && h.hasSpO2
-                      ? 'SpO₂: ${h.spo2.round()}%'
-                      : 'SpO₂: Unavailable',
-                ),
-                const SizedBox(height: 16),
-
-                _readingRow(
-                  Icons.speed,
-                  Colors.purple,
-                  h.connected && h.hasBloodPressure
-                      ? 'Blood Pressure: ${h.systolic.round()}/'
-                      '${h.diastolic.round()} mmHg'
-                      : 'Blood Pressure: Unavailable',
-                ),
-                const SizedBox(height: 16),
-
-                _readingRow(
-                  Icons.thermostat,
-                  Colors.orange,
-                  h.connected && h.hasTemperature
-                      ? 'Temperature: ${h.temperature.toStringAsFixed(1)} °C'
-                      : 'Temperature: Unavailable',
-                ),
-                const SizedBox(height: 16),
-                _readingRow(
-                  Icons.directions_walk,
-                  Colors.teal,
-                  h.connected && h.hasActivityData
-                      ? 'Steps: ${h.steps}'
-                      : 'Steps: Unavailable',
-                ),
-                const SizedBox(height: 16),
-                _readingRow(
-                  Icons.local_fire_department,
-                  Colors.deepOrange,
-                  h.connected && h.healthData.calories != null
-                      ? 'Estimated calories: ${h.healthData.calories!.round()} kcal'
-                      : 'Calories: Unavailable',
-                ),
-                const SizedBox(height: 16),
-                _readingRow(
-                  Icons.route,
-                  Colors.blue,
-                  h.connected && h.healthData.distance != null
-                      ? 'Distance: ${h.healthData.distance!.toStringAsFixed(2)} km'
-                      : 'Distance: Unavailable',
-                ),
-                const SizedBox(height: 16),
-
                 Row(
                   children: [
                     const Icon(Icons.sync),
-
                     const SizedBox(width: 8),
-
                     Expanded(
                       child: Text(
                         'Last sync: ${_ago(h.lastSync)}',

@@ -581,10 +581,6 @@ class ActivityScreen extends StatelessWidget {
             ],
           ),
         ),
-
-        const SizedBox(height: 12),
-
-        const Disclaimer(),
       ],
     );
   }

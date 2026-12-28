@@ -293,9 +293,7 @@ class HealthProvider extends ChangeNotifier {
   }
 
   void _addHistory(List<double> history, double value) {
-    history.add(
-      double.parse(value.toStringAsFixed(1)),
-    );
+    history.add((value * 10).roundToDouble() / 10);
 
     if (history.length > maxPoints) {
       history.removeAt(0);

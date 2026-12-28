@@ -17,14 +17,21 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = context.watch<HealthProvider>();
-    final p = context.watch<ProfileProvider>();
+
+    final name = context.select<ProfileProvider, String>(
+          (provider) => provider.name,
+    );
+
+    final stepGoal = context.select<ProfileProvider, int>(
+          (provider) => provider.stepGoal,
+    );
 
     final theme = Theme.of(context);
     final t = theme.textTheme;
     final colors = theme.colorScheme;
 
     final hasScore = h.hasHealthScore;
-    final score = h.healthScore(p.stepGoal);
+    final score = hasScore ? h.healthScore(stepGoal) : 0;
 
     final scoreColor = !hasScore
         ? Colors.grey
@@ -38,7 +45,7 @@ class DashboardScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Hello, ${p.name} 👋',
+          'Hello, $name 👋',
           style: t.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -312,201 +319,165 @@ class DashboardScreen extends StatelessWidget {
 
         const SectionTitle('Today'),
 
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
+        _buildMetricGrid([
+          MetricCard(
+            icon: Icons.favorite,
+            label: 'Heart Rate',
 
-            // Responsive grid columns
-            final int columns = width < 280
-                ? 1
-                : width < 600
-                ? 2
-                : width < 900
-                ? 3
-                : 4;
+            value: h.hasHeartRate
+                ? '${h.heartRate.round()}'
+                : 'N/A',
 
-            // Responsive card height
-            final double cardHeight = width < 360
-                ? 145
-                : width < 600
-                ? 150
-                : width < 900
-                ? 155
-                : 160;
+            unit: h.hasHeartRate ? 'bpm' : '',
 
-            return GridView.count(
-              crossAxisCount: columns,
-              shrinkWrap: true,
-              physics:
-              const NeverScrollableScrollPhysics(),
+            color: h.hasHeartRate
+                ? Colors.redAccent
+                : Colors.grey,
 
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: cardHeight,
+            status: h.hasHeartRate
+                ? hrStatus(h.heartRate)
+                : null,
 
-              children: [
+            onTap: () => onNavigate(1),
+          ),
 
-                MetricCard(
-                  icon: Icons.favorite,
-                  label: 'Heart Rate',
+          MetricCard(
+            icon: Icons.air,
+            label: 'SpO₂',
 
-                  value: h.hasHeartRate
-                      ? '${h.heartRate.round()}'
-                      : 'N/A',
+            value: h.hasSpO2
+                ? '${h.spo2.round()}'
+                : 'N/A',
 
-                  unit: h.hasHeartRate ? 'bpm' : '',
+            unit: h.hasSpO2 ? '%' : '',
 
-                  color: h.hasHeartRate
-                      ? Colors.redAccent
-                      : Colors.grey,
+            color: h.hasSpO2
+                ? Colors.blue
+                : Colors.grey,
 
-                  status: h.hasHeartRate
-                      ? hrStatus(h.heartRate)
-                      : null,
+            status: h.hasSpO2
+                ? spo2Status(h.spo2)
+                : null,
 
-                  onTap: () => onNavigate(1),
-                ),
+            onTap: () => onNavigate(1),
+          ),
+          MetricCard(
+            icon: Icons.speed,
+            label: 'Blood Pressure',
 
-                MetricCard(
-                  icon: Icons.air,
-                  label: 'SpO₂',
+            value: h.hasBloodPressure
+                ? '${h.systolic.round()}/'
+                '${h.diastolic.round()}'
+                : 'N/A',
 
-                  value: h.hasSpO2
-                      ? '${h.spo2.round()}'
-                      : 'N/A',
+            unit: h.hasBloodPressure
+                ? 'mmHg'
+                : '',
 
-                  unit: h.hasSpO2 ? '%' : '',
+            color: h.hasBloodPressure
+                ? Colors.purple
+                : Colors.grey,
 
-                  color: h.hasSpO2
-                      ? Colors.blue
-                      : Colors.grey,
+            status: h.hasBloodPressure
+                ? bpStatus(
+              h.systolic,
+              h.diastolic,
+            )
+                : null,
 
-                  status: h.hasSpO2
-                      ? spo2Status(h.spo2)
-                      : null,
+            onTap: () => onNavigate(1),
+          ),
 
-                  onTap: () => onNavigate(1),
-                ),
-                MetricCard(
-                  icon: Icons.speed,
-                  label: 'Blood Pressure',
+          MetricCard(
+            icon: Icons.thermostat,
+            label: 'Temperature',
 
-                  value: h.hasBloodPressure
-                      ? '${h.systolic.round()}/'
-                      '${h.diastolic.round()}'
-                      : 'N/A',
+            value: h.hasTemperature
+                ? h.temperature.toStringAsFixed(1)
+                : 'N/A',
 
-                  unit: h.hasBloodPressure
-                      ? 'mmHg'
-                      : '',
+            unit: h.hasTemperature ? '°C' : '',
 
-                  color: h.hasBloodPressure
-                      ? Colors.purple
-                      : Colors.grey,
+            color: h.hasTemperature
+                ? Colors.orange
+                : Colors.grey,
 
-                  status: h.hasBloodPressure
-                      ? bpStatus(
-                    h.systolic,
-                    h.diastolic,
-                  )
-                      : null,
+            status: h.hasTemperature
+                ? tempStatus(h.temperature)
+                : null,
 
-                  onTap: () => onNavigate(1),
-                ),
+            onTap: () => onNavigate(1),
+          ),
 
-                MetricCard(
-                  icon: Icons.thermostat,
-                  label: 'Temperature',
+          MetricCard(
+            icon: Icons.directions_walk,
+            label: 'Steps',
 
-                  value: h.hasTemperature
-                      ? h.temperature.toStringAsFixed(1)
-                      : 'N/A',
+            value: h.hasActivityData
+                ? '${h.steps}'
+                : 'N/A',
 
-                  unit: h.hasTemperature ? '°C' : '',
+            unit: h.hasActivityData
+                ? '/ $stepGoal'
+                : '',
 
-                  color: h.hasTemperature
-                      ? Colors.orange
-                      : Colors.grey,
+            color: h.hasActivityData
+                ? Colors.teal
+                : Colors.grey,
 
-                  status: h.hasTemperature
-                      ? tempStatus(h.temperature)
-                      : null,
+            onTap: () => onNavigate(2),
+          ),
 
-                  onTap: () => onNavigate(1),
-                ),
+          MetricCard(
+            icon: Icons.local_fire_department,
+            label: 'Calories',
 
-                MetricCard(
-                  icon: Icons.directions_walk,
-                  label: 'Steps',
+            value: h.healthData.calories != null
+                ? '${h.healthData.calories!.round()}'
+                : 'N/A',
 
-                  value: h.hasActivityData
-                      ? '${h.steps}'
-                      : 'N/A',
+            unit: h.healthData.calories != null
+                ? 'kcal'
+                : '',
 
-                  unit: h.hasActivityData
-                      ? '/ ${p.stepGoal}'
-                      : '',
+            color: h.healthData.calories != null
+                ? Colors.deepOrange
+                : Colors.grey,
 
-                  color: h.hasActivityData
-                      ? Colors.teal
-                      : Colors.grey,
+            onTap: () => onNavigate(2),
+          ),
 
-                  onTap: () => onNavigate(2),
-                ),
+          MetricCard(
+            icon: Icons.timer,
+            label: 'Activity',
 
-                MetricCard(
-                  icon: Icons.local_fire_department,
-                  label: 'Calories',
+            value: h.demoMode
+                ? '${h.activeMinutes}'
+                : 'N/A',
 
-                  value: h.healthData.calories != null
-                      ? '${h.healthData.calories!.round()}'
-                      : 'N/A',
+            unit: h.demoMode
+                ? 'min active'
+                : '',
 
-                  unit: h.healthData.calories != null
-                      ? 'kcal'
-                      : '',
+            color: h.demoMode
+                ? Colors.indigo
+                : Colors.grey,
 
-                  color: h.healthData.calories != null
-                      ? Colors.deepOrange
-                      : Colors.grey,
+            onTap: () => onNavigate(2),
+          ),
 
-                  onTap: () => onNavigate(2),
-                ),
+          MetricCard(
+            icon: Icons.smart_toy,
+            label: 'AI Insights',
 
-                MetricCard(
-                  icon: Icons.timer,
-                  label: 'Activity',
+            value: 'View',
+            unit: '',
 
-                  value: h.demoMode
-                      ? '${h.activeMinutes}'
-                      : 'N/A',
+            color: Colors.green,
 
-                  unit: h.demoMode
-                      ? 'min active'
-                      : '',
-
-                  color: h.demoMode
-                      ? Colors.indigo
-                      : Colors.grey,
-
-                  onTap: () => onNavigate(2),
-                ),
-
-                MetricCard(
-                  icon: Icons.smart_toy,
-                  label: 'AI Insights',
-
-                  value: 'View',
-                  unit: '',
-
-                  color: Colors.green,
-
-                  onTap: () => onNavigate(3),
-                ),
-              ],
-            );
-          },
-        ),
+            onTap: () => onNavigate(3),
+          ),
+        ]),
 
         const SizedBox(height: 16),
 
@@ -548,11 +519,40 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
         ),
-
-        const SizedBox(height: 12),
-
-        const Disclaimer(),
       ],
+    );
+  }
+
+  Widget _buildMetricGrid(List<Widget> cards) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width < 280 ? 1 : width < 600 ? 2 : width < 900 ? 3 : 4;
+        final double cardHeight = width < 360 ? 145 : width < 600 ? 150 : width < 900 ? 155 : 160;
+
+        return Column(
+          children: [
+            for (var start = 0; start < cards.length; start += columns) ...[
+              if (start > 0) const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (var column = 0; column < columns; column++) ...[
+                    if (column > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: cardHeight,
+                        child: start + column < cards.length
+                            ? cards[start + column]
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

@@ -8,13 +8,21 @@ import 'utils/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   final profile = ProfileProvider();
   await profile.load();
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider.value(value: profile),
-        ChangeNotifierProvider(create: (_) => HealthProvider()..start(),lazy: false),
+        ChangeNotifierProvider<ProfileProvider>(
+          create: (_) => profile,
+          lazy: false,
+        ),
+        ChangeNotifierProvider<HealthProvider>(
+          create: (_) => HealthProvider()..start(),
+          lazy: false,
+        ),
       ],
       child: const HealthSyncApp(),
     ),
@@ -26,14 +34,28 @@ class HealthSyncApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.select<ProfileProvider, bool>((p) => p.darkMode);
+    final darkMode = context.select<ProfileProvider, bool>(
+          (provider) => provider.darkMode,
+    );
+
     return MaterialApp(
       title: 'HealthSync AI',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
-      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeAnimationDuration: const Duration(milliseconds: 300),
+      themeAnimationCurve: Curves.easeInOutCubic,
       home: const MainShell(),
+      builder: (context, child) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+          },
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }
