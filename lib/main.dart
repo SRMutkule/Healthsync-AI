@@ -6,22 +6,17 @@ import 'providers/profile_provider.dart';
 import 'screens/main_shell.dart';
 import 'utils/theme.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  final profile = ProfileProvider();
-  await profile.load();
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider<ProfileProvider>(
-          create: (_) => profile,
-          lazy: false,
+          create: (_) => ProfileProvider(),
         ),
         ChangeNotifierProvider<HealthProvider>(
-          create: (_) => HealthProvider()..start(),
-          lazy: false,
+          create: (_) => HealthProvider(),
         ),
       ],
       child: const HealthSyncApp(),
@@ -29,8 +24,39 @@ Future<void> main() async {
   );
 }
 
-class HealthSyncApp extends StatelessWidget {
+class HealthSyncApp extends StatefulWidget {
   const HealthSyncApp({super.key});
+
+  @override
+  State<HealthSyncApp> createState() => _HealthSyncAppState();
+}
+
+class _HealthSyncAppState extends State<HealthSyncApp> {
+  late final ThemeData _lightTheme;
+  late final ThemeData _darkTheme;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _lightTheme = buildTheme(Brightness.light);
+    _darkTheme = buildTheme(Brightness.dark);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      context.read<HealthProvider>().start();
+      _loadProfile();
+    });
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      await context.read<ProfileProvider>().load();
+    } catch (error) {
+      debugPrint('Profile loading failed: $error');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +67,8 @@ class HealthSyncApp extends StatelessWidget {
     return MaterialApp(
       title: 'HealthSync AI',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
       themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: const Duration(milliseconds: 300),
       themeAnimationCurve: Curves.easeInOutCubic,

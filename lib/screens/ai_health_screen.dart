@@ -563,25 +563,62 @@ class _SensorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    final color = available ? cs.primary : cs.outline;
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         children: [
-          Icon(icon, color: available ? cs.primary : cs.outline),
-          const SizedBox(width: 12),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label),
-                Text(value, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: available
+                        ? cs.onSurface
+                        : cs.outline,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Icon(available ? Icons.check_circle_outline : Icons.remove_circle_outline,
-              color: available ? cs.primary : cs.outline),
+          const SizedBox(width: 4),
+          Icon(
+            available
+                ? Icons.check_circle_outline
+                : Icons.remove_circle_outline,
+            size: 16,
+            color: color,
+          ),
         ],
       ),
     );
@@ -1154,20 +1191,45 @@ class _AdaptivePage extends StatelessWidget {
 
 class _AdaptiveCards extends StatelessWidget {
   final List<Widget> children;
+
   const _AdaptiveCards({required this.children});
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, bounds) {
-      final width = bounds.maxWidth;
-      final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
-      final columns = largeText ? 1 : width >= 900 ? 3 : width >= 540 ? 2 : 1;
-      const gap = 7.0;
-      final itemWidth = (width - gap * (columns - 1)) / columns;
-      return Wrap(spacing: gap, runSpacing: gap, children: [
-        for (final child in children)
-          SizedBox(width: itemWidth, child: child),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final width = bounds.maxWidth;
+
+        final largeText =
+            MediaQuery.textScalerOf(context).scale(14) > 20;
+
+        final columns = largeText
+            ? 1
+            : width >= 1000
+            ? 4
+            : width >= 650
+            ? 3
+            : width >= 540
+            ? 2
+            : 1;
+
+        const gap = 8.0;
+
+        final itemWidth =
+            (width - gap * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final child in children)
+              SizedBox(
+                width: itemWidth,
+                child: child,
+              ),
+          ],
+        );
+      },
+    );
   }
 }
