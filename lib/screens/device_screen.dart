@@ -54,16 +54,6 @@ class DeviceScreen extends StatelessWidget {
     return Colors.green;
   }
 
-  Widget _readingRow(IconData icon, Color color, String reading) {
-    return Row(
-      children: [
-        Icon(icon, color: color),
-        const SizedBox(width: 8),
-        Expanded(child: Text(reading)),
-      ],
-    );
-  }
-
   Widget _serviceTile({
     required HealthProvider h,
     required IconData icon,
