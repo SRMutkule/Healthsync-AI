@@ -15,9 +15,7 @@ void main() {
         ChangeNotifierProvider<ProfileProvider>(
           create: (_) => ProfileProvider(),
         ),
-        ChangeNotifierProvider<HealthProvider>(
-          create: (_) => HealthProvider(),
-        ),
+        ChangeNotifierProvider<HealthProvider>(create: (_) => HealthProvider()),
       ],
       child: const HealthSyncApp(),
     ),
@@ -61,7 +59,7 @@ class _HealthSyncAppState extends State<HealthSyncApp> {
   @override
   Widget build(BuildContext context) {
     final darkMode = context.select<ProfileProvider, bool>(
-          (provider) => provider.darkMode,
+      (provider) => provider.darkMode,
     );
 
     return MaterialApp(

@@ -27,32 +27,24 @@ class ActivityScreen extends StatelessWidget {
     final steps = data.steps ?? 0;
 
     final progress = hasSteps && p.stepGoal > 0
-        ? (steps / p.stepGoal)
-        .clamp(0.0, 1.0)
-        .toDouble()
+        ? (steps / p.stepGoal).clamp(0.0, 1.0).toDouble()
         : 0.0;
 
-    final progressColor =
-    hasSteps ? Colors.teal : Colors.grey;
+    final progressColor = hasSteps ? Colors.teal : Colors.grey;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-
         Text(
           'Daily Activity',
-          style: t.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: t.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
 
         const SizedBox(height: 4),
 
         Text(
           'Track your steps, distance and activity.',
-          style: t.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+          style: t.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
         ),
 
         const SizedBox(height: 12),
@@ -91,8 +83,7 @@ class ActivityScreen extends StatelessWidget {
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       h.connecting
@@ -117,8 +108,8 @@ class ActivityScreen extends StatelessWidget {
                           ? 'Activity readings are simulated.'
                           : h.connected
                           ? hasSteps
-                          ? 'Receiving activity data.'
-                          : 'Activity data is unavailable.'
+                                ? 'Receiving activity data.'
+                                : 'Activity data is unavailable.'
                           : 'Connect a compatible wearable.',
 
                       style: t.bodySmall,
@@ -138,10 +129,7 @@ class ActivityScreen extends StatelessWidget {
 
             child: Column(
               children: [
-                Text(
-                  'Daily Step Progress',
-                  style: t.titleLarge,
-                ),
+                Text('Daily Step Progress', style: t.titleLarge),
 
                 const SizedBox(height: 20),
 
@@ -158,8 +146,7 @@ class ActivityScreen extends StatelessWidget {
                           strokeWidth: 12,
                           color: progressColor,
 
-                          backgroundColor:
-                          progressColor.withValues(
+                          backgroundColor: progressColor.withValues(
                             alpha: 0.15,
                           ),
                         ),
@@ -185,10 +172,7 @@ class ActivityScreen extends StatelessWidget {
                             ),
                           ),
 
-                          Text(
-                            'of ${p.stepGoal} steps',
-                            style: t.bodySmall,
-                          ),
+                          Text('of ${p.stepGoal} steps', style: t.bodySmall),
                         ],
                       ),
                     ],
@@ -203,7 +187,7 @@ class ActivityScreen extends StatelessWidget {
                       : progress >= 1
                       ? 'Goal reached! 🎉'
                       : '${(progress * 100).round()}%'
-                      ' of your daily goal',
+                            ' of your daily goal',
 
                   style: t.titleMedium,
                   textAlign: TextAlign.center,
@@ -216,7 +200,7 @@ class ActivityScreen extends StatelessWidget {
                     progress >= 1
                         ? 'Daily step goal completed.'
                         : '${p.stepGoal - steps}'
-                        ' steps remaining',
+                              ' steps remaining',
 
                     style: t.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
@@ -243,7 +227,6 @@ class ActivityScreen extends StatelessWidget {
                 : 150;
 
             final cards = <Widget>[
-
               // Steps
               SimpleMetricCard(
                 icon: Icons.directions_walk,
@@ -253,9 +236,7 @@ class ActivityScreen extends StatelessWidget {
 
                 unit: hasSteps ? 'steps' : '',
 
-                color: hasSteps
-                    ? Colors.teal
-                    : Colors.grey,
+                color: hasSteps ? Colors.teal : Colors.grey,
               ),
 
               // Distance
@@ -263,15 +244,11 @@ class ActivityScreen extends StatelessWidget {
                 icon: Icons.route,
                 label: 'Distance',
 
-                value: hasDistance
-                    ? data.distance!.toStringAsFixed(2)
-                    : 'N/A',
+                value: hasDistance ? data.distance!.toStringAsFixed(2) : 'N/A',
 
                 unit: hasDistance ? 'km' : '',
 
-                color: hasDistance
-                    ? Colors.blue
-                    : Colors.grey,
+                color: hasDistance ? Colors.blue : Colors.grey,
               ),
 
               // Calories
@@ -279,15 +256,11 @@ class ActivityScreen extends StatelessWidget {
                 icon: Icons.local_fire_department,
                 label: 'Calories',
 
-                value: hasCalories
-                    ? '${data.calories!.round()}'
-                    : 'N/A',
+                value: hasCalories ? '${data.calories!.round()}' : 'N/A',
 
                 unit: hasCalories ? 'kcal' : '',
 
-                color: hasCalories
-                    ? Colors.deepOrange
-                    : Colors.grey,
+                color: hasCalories ? Colors.deepOrange : Colors.grey,
               ),
 
               // Active Time
@@ -295,28 +268,22 @@ class ActivityScreen extends StatelessWidget {
                 icon: Icons.timer,
                 label: 'Active Time',
 
-                value: hasActiveTime
-                    ? '${h.activeMinutes}'
-                    : 'N/A',
+                value: hasActiveTime ? '${h.activeMinutes}' : 'N/A',
 
                 unit: hasActiveTime ? 'min' : '',
 
-                color: hasActiveTime
-                    ? Colors.indigo
-                    : Colors.grey,
+                color: hasActiveTime ? Colors.indigo : Colors.grey,
               ),
             ];
 
             return GridView.builder(
               shrinkWrap: true,
 
-              physics:
-              const NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
 
               itemCount: cards.length,
 
-              gridDelegate:
-              SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 240,
                 mainAxisExtent: cardHeight,
                 mainAxisSpacing: 10,
@@ -340,18 +307,12 @@ class ActivityScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.flag_outlined,
-                      color: Colors.teal,
-                    ),
+                    const Icon(Icons.flag_outlined, color: Colors.teal),
 
                     const SizedBox(width: 8),
 
                     Expanded(
-                      child: Text(
-                        'Set your daily goal',
-                        style: t.titleMedium,
-                      ),
+                      child: Text('Set your daily goal', style: t.titleMedium),
                     ),
                   ],
                 ),
@@ -366,10 +327,7 @@ class ActivityScreen extends StatelessWidget {
                   ),
                 ),
 
-                Text(
-                  'steps / day',
-                  style: t.bodySmall,
-                ),
+                Text('steps / day', style: t.bodySmall),
 
                 Slider(
                   value: p.stepGoal
@@ -391,19 +349,12 @@ class ActivityScreen extends StatelessWidget {
                 ),
 
                 Row(
-                  mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
                   children: [
-                    Text(
-                      '2,000',
-                      style: t.bodySmall,
-                    ),
+                    Text('2,000', style: t.bodySmall),
 
-                    Text(
-                      '20,000',
-                      style: t.bodySmall,
-                    ),
+                    Text('20,000', style: t.bodySmall),
                   ],
                 ),
               ],
@@ -419,24 +370,17 @@ class ActivityScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
 
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
 
                 children: [
                   Row(
                     children: [
-                      const Icon(
-                        Icons.science_outlined,
-                        color: Colors.orange,
-                      ),
+                      const Icon(Icons.science_outlined, color: Colors.orange),
 
                       const SizedBox(width: 8),
 
                       Expanded(
-                        child: Text(
-                          'Simulate Activity',
-                          style: t.titleMedium,
-                        ),
+                        child: Text('Simulate Activity', style: t.titleMedium),
                       ),
                     ],
                   ),
@@ -445,7 +389,7 @@ class ActivityScreen extends StatelessWidget {
 
                   Text(
                     'Add simulated steps to test the '
-                        'activity dashboard.',
+                    'activity dashboard.',
 
                     style: t.bodySmall,
                   ),
@@ -463,9 +407,7 @@ class ActivityScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => h.addSteps(1000),
 
-                    icon: const Icon(
-                      Icons.directions_walk,
-                    ),
+                    icon: const Icon(Icons.directions_walk),
 
                     label: const Text('Add 1000 Steps'),
                   ),
@@ -479,24 +421,18 @@ class ActivityScreen extends StatelessWidget {
           const SizedBox(height: 12),
 
           FilledButton.tonalIcon(
-            onPressed: h.syncing || h.connecting
-                ? null
-                : h.syncData,
+            onPressed: h.syncing || h.connecting ? null : h.syncData,
 
             icon: h.syncing
                 ? const SizedBox(
-              width: 16,
-              height: 16,
+                    width: 16,
+                    height: 16,
 
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-              ),
-            )
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Icon(Icons.sync),
 
-            label: Text(
-              h.syncing ? 'Syncing...' : 'Sync Device',
-            ),
+            label: Text(h.syncing ? 'Syncing...' : 'Sync Device'),
           ),
         ],
 
@@ -514,9 +450,7 @@ class ActivityScreen extends StatelessWidget {
 
               title: Text(
                 h.error!,
-                style: TextStyle(
-                  color: colors.onErrorContainer,
-                ),
+                style: TextStyle(color: colors.onErrorContainer),
               ),
 
               trailing: IconButton(
@@ -541,18 +475,13 @@ class ActivityScreen extends StatelessWidget {
           ),
 
           child: Row(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
               Icon(
-                h.demoMode
-                    ? Icons.warning_amber_rounded
-                    : Icons.info_outline,
+                h.demoMode ? Icons.warning_amber_rounded : Icons.info_outline,
 
-                color: h.demoMode
-                    ? Colors.orange
-                    : colors.primary,
+                color: h.demoMode ? Colors.orange : colors.primary,
               ),
 
               const SizedBox(width: 10),
@@ -561,19 +490,17 @@ class ActivityScreen extends StatelessWidget {
                 child: Text(
                   h.demoMode
                       ? 'All activity readings are simulated. '
-                      'Distance, calories and active time '
-                      'are estimated for demonstration.'
-
+                            'Distance, calories and active time '
+                            'are estimated for demonstration.'
                       : h.connected
                       ? 'Real activity tracking requires '
-                      'compatible step, distance and '
-                      'activity characteristics. '
-                      'Unsupported readings are '
-                      'displayed as N/A.'
-
+                            'compatible step, distance and '
+                            'activity characteristics. '
+                            'Unsupported readings are '
+                            'displayed as N/A.'
                       : 'Connect a compatible BLE wearable '
-                      'or enable Demo Mode from the '
-                      'Device screen.',
+                            'or enable Demo Mode from the '
+                            'Device screen.',
 
                   style: t.bodySmall,
                 ),

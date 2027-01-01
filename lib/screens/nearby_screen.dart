@@ -7,10 +7,10 @@ class NearbyScreen extends StatelessWidget {
   const NearbyScreen({super.key});
 
   Future<void> _launch(
-      BuildContext context,
-      Uri uri,
-      String errorMessage,
-      ) async {
+    BuildContext context,
+    Uri uri,
+    String errorMessage,
+  ) async {
     try {
       final success = await launchUrl(
         uri,
@@ -31,37 +31,20 @@ class NearbyScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
-  Future<void> _openMaps(
-      BuildContext context,
-      String query,
-      ) async {
-    final uri = Uri.https(
-      'www.google.com',
-      '/maps/search/',
-      {
-        'api': '1',
-        'query': query,
-      },
-    );
+  Future<void> _openMaps(BuildContext context, String query) async {
+    final uri = Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': query,
+    });
 
-    await _launch(
-      context,
-      uri,
-      'Could not open Google Maps.',
-    );
+    await _launch(context, uri, 'Could not open Google Maps.');
   }
 
-  Future<void> _callEmergency(
-      BuildContext context,
-      String number,
-      ) async {
+  Future<void> _callEmergency(BuildContext context, String number) async {
     await _launch(
       context,
       Uri(scheme: 'tel', path: number),
@@ -75,9 +58,7 @@ class NearbyScreen extends StatelessWidget {
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
@@ -85,15 +66,10 @@ class NearbyScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              colors.primaryContainer,
-              colors.secondaryContainer,
-            ],
+            colors: [colors.primaryContainer, colors.secondaryContainer],
           ),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: colors.primary.withValues(alpha: 0.12),
-          ),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,13 +116,14 @@ class NearbyScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         'Find nearby hospitals, clinics, pharmacies '
-                            'and essential healthcare services.',
+                        'and essential healthcare services.',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
                           height: 1.5,
-                          color: colors.onPrimaryContainer
-                              .withValues(alpha: 0.85),
+                          color: colors.onPrimaryContainer.withValues(
+                            alpha: 0.85,
+                          ),
                         ),
                       ),
                     ],
@@ -155,16 +132,10 @@ class NearbyScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Divider(
-              height: 1,
-              color: colors.primary.withValues(alpha: 0.15),
-            ),
+            Divider(height: 1, color: colors.primary.withValues(alpha: 0.15)),
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: colors.surface.withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(30),
@@ -213,16 +184,12 @@ class NearbyScreen extends StatelessWidget {
                   radius: 25,
                   backgroundColor: colors.error,
                   foregroundColor: colors.onError,
-                  child: const Icon(
-                    Icons.emergency,
-                    size: 28,
-                  ),
+                  child: const Icon(Icons.emergency, size: 28),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Medical Emergency?',
@@ -235,9 +202,7 @@ class NearbyScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Get immediate emergency assistance.',
-                        style: TextStyle(
-                          color: colors.onErrorContainer,
-                        ),
+                        style: TextStyle(color: colors.onErrorContainer),
                       ),
                     ],
                   ),
@@ -251,14 +216,9 @@ class NearbyScreen extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.error,
                   foregroundColor: colors.onError,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: () => _callEmergency(
-                  context,
-                  '112',
-                ),
+                onPressed: () => _callEmergency(context, '112'),
                 icon: const Icon(Icons.call),
                 label: const Text(
                   'Call Emergency — 112',
@@ -272,17 +232,10 @@ class NearbyScreen extends StatelessWidget {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: colors.error,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: () => _callEmergency(
-                  context,
-                  '108',
-                ),
-                icon: const Icon(
-                  Icons.airport_shuttle_outlined,
-                ),
+                onPressed: () => _callEmergency(context, '108'),
+                icon: const Icon(Icons.airport_shuttle_outlined),
                 label: const Text(
                   'Call Ambulance — 108',
                   textAlign: TextAlign.center,
@@ -296,13 +249,13 @@ class NearbyScreen extends StatelessWidget {
   }
 
   Widget _serviceCard(
-      BuildContext context, {
-        required String title,
-        required String description,
-        required IconData icon,
-        required Color color,
-        required String query,
-      }) {
+    BuildContext context, {
+    required String title,
+    required String description,
+    required IconData icon,
+    required Color color,
+    required String query,
+  }) {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -319,17 +272,12 @@ class NearbyScreen extends StatelessWidget {
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 28,
-                ),
+                child: Icon(icon, color: color, size: 28),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
@@ -341,9 +289,7 @@ class NearbyScreen extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       description,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -357,7 +303,6 @@ class NearbyScreen extends StatelessWidget {
                   ],
                 ),
               ),
-
             ],
           ),
         ),
@@ -375,38 +320,28 @@ class NearbyScreen extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.info_outline,
-              color: colors.primary,
-            ),
+            Icon(Icons.info_outline, color: colors.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Location & Privacy',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Healthcare searches open Google Maps. '
-                        'Enable location services in your maps app '
-                        'for accurate nearby results.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall,
+                    'Enable location services in your maps app '
+                    'for accurate nearby results.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'HealthSync AI does not directly collect '
-                        'your GPS location for these searches.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall,
+                    'your GPS location for these searches.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
@@ -421,67 +356,67 @@ class NearbyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (
-      'Hospitals',
-      'Emergency and multispeciality medical care',
-      Icons.local_hospital_outlined,
-      Colors.red,
-      'hospitals near me',
+        'Hospitals',
+        'Emergency and multispeciality medical care',
+        Icons.local_hospital_outlined,
+        Colors.red,
+        'hospitals near me',
       ),
       (
-      'Clinics',
-      'General physicians and specialist doctors',
-      Icons.medical_services_outlined,
-      Colors.teal,
-      'clinics near me',
+        'Clinics',
+        'General physicians and specialist doctors',
+        Icons.medical_services_outlined,
+        Colors.teal,
+        'clinics near me',
       ),
       (
-      'Pharmacies',
-      'Medicines and essential health supplies',
-      Icons.local_pharmacy_outlined,
-      Colors.green,
-      'pharmacies near me',
+        'Pharmacies',
+        'Medicines and essential health supplies',
+        Icons.local_pharmacy_outlined,
+        Colors.green,
+        'pharmacies near me',
       ),
       (
-      'Diagnostic Centers',
-      'Blood tests, scans and health checkups',
-      Icons.biotech_outlined,
-      Colors.blue,
-      'diagnostic centers near me',
+        'Diagnostic Centers',
+        'Blood tests, scans and health checkups',
+        Icons.biotech_outlined,
+        Colors.blue,
+        'diagnostic centers near me',
       ),
       (
-      'Cardiologists',
-      'Heart specialists and cardiac care',
-      Icons.favorite_outline,
-      Colors.pink,
-      'cardiologists near me',
+        'Cardiologists',
+        'Heart specialists and cardiac care',
+        Icons.favorite_outline,
+        Colors.pink,
+        'cardiologists near me',
       ),
       (
-      'Dental Clinics',
-      'Dental treatment and oral healthcare',
-      Icons.medical_services_outlined,
-      Colors.indigo,
-      'dental clinics near me',
+        'Dental Clinics',
+        'Dental treatment and oral healthcare',
+        Icons.medical_services_outlined,
+        Colors.indigo,
+        'dental clinics near me',
       ),
       (
-      'Blood Banks',
-      'Blood donation and transfusion services',
-      Icons.bloodtype_outlined,
-      Colors.deepOrange,
-      'blood banks near me',
+        'Blood Banks',
+        'Blood donation and transfusion services',
+        Icons.bloodtype_outlined,
+        Colors.deepOrange,
+        'blood banks near me',
       ),
       (
-      'Physiotherapy',
-      'Physical rehabilitation and recovery',
-      Icons.accessibility_new,
-      Colors.purple,
-      'physiotherapy centers near me',
+        'Physiotherapy',
+        'Physical rehabilitation and recovery',
+        Icons.accessibility_new,
+        Colors.purple,
+        'physiotherapy centers near me',
       ),
       (
-      'Mental Health',
-      'Counselling and mental health support',
-      Icons.psychology_outlined,
-      Colors.cyan,
-      'mental health clinics near me',
+        'Mental Health',
+        'Counselling and mental health support',
+        Icons.psychology_outlined,
+        Colors.cyan,
+        'mental health clinics near me',
       ),
     ];
 
@@ -489,9 +424,15 @@ class NearbyScreen extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final padding = width < 360 ? 8.0 : 16.0;
-        final columns = width >= 1024 ? 3 : width >= 600 ? 2 : 1;
+        final columns = width >= 1024
+            ? 3
+            : width >= 600
+            ? 2
+            : 1;
         const gap = 12.0;
-        final contentWidth = (width - padding * 2).clamp(0.0, 1200.0).toDouble();
+        final contentWidth = (width - padding * 2)
+            .clamp(0.0, 1200.0)
+            .toDouble();
         final cardWidth = (contentWidth - gap * (columns - 1)) / columns;
 
         return SingleChildScrollView(
@@ -531,10 +472,8 @@ class NearbyScreen extends StatelessWidget {
                   _locationInfo(context),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () => _openMaps(
-                      context,
-                      'healthcare services near me',
-                    ),
+                    onPressed: () =>
+                        _openMaps(context, 'healthcare services near me'),
                     icon: const Icon(Icons.map_outlined),
                     label: const Text(
                       'Explore Healthcare on Maps',

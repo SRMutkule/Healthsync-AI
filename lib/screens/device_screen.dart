@@ -76,19 +76,17 @@ class DeviceScreen extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: color),
       title: Text(title),
-      subtitle: Text(
-        h.demoMode ? status : '$source\n$status',
-      ),
+      subtitle: Text(h.demoMode ? status : '$source\n$status'),
       trailing: Icon(
         available
             ? h.demoMode
-            ? Icons.science_outlined
-            : Icons.check_circle
+                  ? Icons.science_outlined
+                  : Icons.check_circle
             : Icons.remove_circle_outline,
         color: available
             ? h.demoMode
-            ? Colors.orange
-            : Colors.green
+                  ? Colors.orange
+                  : Colors.green
             : Colors.grey,
       ),
     );
@@ -96,7 +94,8 @@ class DeviceScreen extends StatelessWidget {
 
   Widget _measurementControls(BuildContext context, HealthProvider h) {
     final theme = Theme.of(context);
-    final canSend = h.canRequestMoyoungMeasurement &&
+    final canSend =
+        h.canRequestMoyoungMeasurement &&
         !h.measurementCommandBusy &&
         !h.syncing &&
         !h.connecting;
@@ -112,9 +111,9 @@ class DeviceScreen extends StatelessWidget {
             Text(
               h.canRequestMoyoungMeasurement
                   ? 'Experimental remote commands. Readings update only '
-                  'when the watch sends a measurement.'
+                        'when the watch sends a measurement.'
                   : 'Measurement command channel is unavailable. '
-                  'Try starting measurements directly on the watch.',
+                        'Try starting measurements directly on the watch.',
               style: theme.textTheme.bodySmall,
             ),
             if (h.measurementCommandBusy) ...[
@@ -164,7 +163,7 @@ class DeviceScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'For blood pressure, start a measurement on the watch if '
-                  'available. Remote blood-pressure commands are not implemented.',
+              'available. Remote blood-pressure commands are not implemented.',
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -201,29 +200,24 @@ class DeviceScreen extends StatelessWidget {
                       ),
                       child: h.connecting
                           ? const SizedBox(
-                        width: 30,
-                        height: 30,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                        ),
-                      )
+                              width: 30,
+                              height: 30,
+                              child: CircularProgressIndicator(strokeWidth: 3),
+                            )
                           : Icon(
-                        h.connected
-                            ? Icons.bluetooth_connected
-                            : Icons.bluetooth_disabled,
-                        size: 32,
-                        color: h.connected
-                            ? Colors.blue
-                            : Colors.grey,
-                      ),
+                              h.connected
+                                  ? Icons.bluetooth_connected
+                                  : Icons.bluetooth_disabled,
+                              size: 32,
+                              color: h.connected ? Colors.blue : Colors.grey,
+                            ),
                     ),
 
                     const SizedBox(width: 12),
 
                     Expanded(
                       child: Column(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             h.connecting
@@ -266,25 +260,17 @@ class DeviceScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          h.demoMode
-                              ? Icons.science_outlined
-                              : Icons.sensors,
+                          h.demoMode ? Icons.science_outlined : Icons.sensors,
                           size: 16,
-                          color: h.demoMode
-                              ? Colors.orange
-                              : Colors.green,
+                          color: h.demoMode ? Colors.orange : Colors.green,
                         ),
 
                         const SizedBox(width: 6),
 
                         Text(
-                          h.demoMode
-                              ? 'Demo Mode'
-                              : 'Real BLE Device',
+                          h.demoMode ? 'Demo Mode' : 'Real BLE Device',
                           style: TextStyle(
-                            color: h.demoMode
-                                ? Colors.orange
-                                : Colors.green,
+                            color: h.demoMode ? Colors.orange : Colors.green,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -320,13 +306,10 @@ class DeviceScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: LinearProgressIndicator(
-                      value: (h.battery / 100)
-                          .clamp(0.0, 1.0)
-                          .toDouble(),
+                      value: (h.battery / 100).clamp(0.0, 1.0).toDouble(),
                       minHeight: 8,
                       color: _batteryColor(h.battery),
-                      backgroundColor:
-                      colors.surfaceContainerHighest,
+                      backgroundColor: colors.surfaceContainerHighest,
                     ),
                   ),
                 ],
@@ -337,11 +320,7 @@ class DeviceScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.sync),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Last sync: ${_ago(h.lastSync)}',
-                      ),
-                    ),
+                    Expanded(child: Text('Last sync: ${_ago(h.lastSync)}')),
                   ],
                 ),
 
@@ -351,28 +330,25 @@ class DeviceScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: h.connected &&
-                            !h.syncing &&
-                            !h.connecting &&
-                            !h.measurementCommandBusy
+                        onPressed:
+                            h.connected &&
+                                !h.syncing &&
+                                !h.connecting &&
+                                !h.measurementCommandBusy
                             ? h.syncData
                             : null,
 
                         icon: h.syncing
                             ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
                             : const Icon(Icons.sync),
 
-                        label: Text(
-                          h.syncing
-                              ? 'Syncing...'
-                              : 'Sync Data',
-                        ),
+                        label: Text(h.syncing ? 'Syncing...' : 'Sync Data'),
                       ),
                     ),
 
@@ -380,9 +356,10 @@ class DeviceScreen extends StatelessWidget {
                       const SizedBox(width: 8),
 
                       OutlinedButton(
-                        onPressed: h.connecting ||
-                            h.syncing ||
-                            h.measurementCommandBusy
+                        onPressed:
+                            h.connecting ||
+                                h.syncing ||
+                                h.measurementCommandBusy
                             ? null
                             : h.disconnect,
 
@@ -409,9 +386,7 @@ class DeviceScreen extends StatelessWidget {
 
               title: Text(
                 h.error!,
-                style: TextStyle(
-                  color: colors.onErrorContainer,
-                ),
+                style: TextStyle(color: colors.onErrorContainer),
               ),
 
               trailing: IconButton(
@@ -433,7 +408,7 @@ class DeviceScreen extends StatelessWidget {
                 title: Text('Waiting for BLE measurements'),
                 subtitle: Text(
                   'Start a measurement on the watch if available. '
-                      'HealthSync displays compatible notifications when received.',
+                  'HealthSync displays compatible notifications when received.',
                 ),
               ),
             ),
@@ -459,20 +434,14 @@ class DeviceScreen extends StatelessWidget {
                     ? const Icon(Icons.stop_circle_outlined)
                     : const Icon(Icons.bluetooth_searching),
 
-                label: Text(
-                  h.scanning
-                      ? 'Stop Scan'
-                      : 'Scan for devices',
-                ),
+                label: Text(h.scanning ? 'Stop Scan' : 'Scan for devices'),
               ),
             ),
 
             const SizedBox(width: 8),
 
             OutlinedButton.icon(
-              onPressed: h.connected ||
-                  h.connecting ||
-                  h.scanning
+              onPressed: h.connected || h.connecting || h.scanning
                   ? null
                   : h.connectDemo,
 
@@ -490,26 +459,19 @@ class DeviceScreen extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          const Center(
-            child: Text('Searching for nearby BLE devices...'),
-          ),
+          const Center(child: Text('Searching for nearby BLE devices...')),
 
           const SizedBox(height: 12),
         ],
 
         if (h.scanResults.isNotEmpty) ...[
-          SectionTitle(
-            'Available Devices (${h.scanResults.length})',
-          ),
+          SectionTitle('Available Devices (${h.scanResults.length})'),
 
           const SizedBox(height: 8),
         ],
 
         // No devices found
-        if (h.scanResults.isEmpty &&
-            !h.scanning &&
-            !h.connected)
-
+        if (h.scanResults.isEmpty && !h.scanning && !h.connected)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -523,16 +485,13 @@ class DeviceScreen extends StatelessWidget {
 
                   const SizedBox(height: 12),
 
-                  Text(
-                    'No devices found',
-                    style: t.titleMedium,
-                  ),
+                  Text('No devices found', style: t.titleMedium),
 
                   const SizedBox(height: 8),
 
                   Text(
                     'Turn on your BLE device and make sure '
-                        'it is advertising. Then tap Scan.',
+                    'it is advertising. Then tap Scan.',
                     style: t.bodyMedium,
                     textAlign: TextAlign.center,
                   ),
@@ -542,7 +501,6 @@ class DeviceScreen extends StatelessWidget {
           ),
 
         for (final r in h.scanResults)
-
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -567,8 +525,7 @@ class DeviceScreen extends StatelessWidget {
 
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               r.device.platformName.isEmpty
@@ -592,10 +549,7 @@ class DeviceScreen extends StatelessWidget {
                         ),
                       ),
 
-                      Icon(
-                        _signalIcon(r.rssi),
-                        color: _signalColor(r.rssi),
-                      ),
+                      Icon(_signalIcon(r.rssi), color: _signalColor(r.rssi)),
                     ],
                   ),
 
@@ -606,7 +560,7 @@ class DeviceScreen extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${_signalStrength(r.rssi)} signal'
-                              ' • ${r.rssi} dBm',
+                          ' • ${r.rssi} dBm',
 
                           style: t.bodySmall?.copyWith(
                             color: _signalColor(r.rssi),
@@ -619,11 +573,7 @@ class DeviceScreen extends StatelessWidget {
                             ? null
                             : () => h.connect(r.device),
 
-                        child: Text(
-                          h.connecting
-                              ? 'Connecting...'
-                              : 'Connect',
-                        ),
+                        child: Text(h.connecting ? 'Connecting...' : 'Connect'),
                       ),
                     ],
                   ),
@@ -713,13 +663,9 @@ class DeviceScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                h.demoMode
-                    ? Icons.warning_amber_rounded
-                    : Icons.info_outline,
+                h.demoMode ? Icons.warning_amber_rounded : Icons.info_outline,
 
-                color: h.demoMode
-                    ? Colors.orange
-                    : colors.primary,
+                color: h.demoMode ? Colors.orange : colors.primary,
               ),
 
               const SizedBox(width: 10),
@@ -728,13 +674,13 @@ class DeviceScreen extends StatelessWidget {
                 child: Text(
                   h.demoMode
                       ? 'Demo mode is active. All health readings '
-                      'are simulated for testing purposes.'
+                            'are simulated for testing purposes.'
                       : 'Compatible watches may report heart rate, SpO₂, '
-                      'blood pressure, battery and activity. Readings are the latest '
-                      'values received, not necessarily continuous. '
-                      'Sync Data refreshes battery and activity where supported. '
-                      'Temperature requires a compatible thermometer service. '
-                      'Watch readings and calorie estimates are informational.',
+                            'blood pressure, battery and activity. Readings are the latest '
+                            'values received, not necessarily continuous. '
+                            'Sync Data refreshes battery and activity where supported. '
+                            'Temperature requires a compatible thermometer service. '
+                            'Watch readings and calorie estimates are informational.',
 
                   style: t.bodySmall,
                 ),

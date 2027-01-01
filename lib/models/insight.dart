@@ -9,13 +9,13 @@ class Insight {
   final DateTime? timestamp;
 
   const Insight(
-      this.title,
-      this.detail,
-      this.level, {
-        this.recommendation,
-        this.category,
-        this.timestamp,
-      });
+    this.title,
+    this.detail,
+    this.level, {
+    this.recommendation,
+    this.category,
+    this.timestamp,
+  });
 
   bool get isGood => level == Level.good;
 
@@ -23,8 +23,7 @@ class Insight {
 
   bool get isCritical => level == Level.bad;
 
-  bool get hasRecommendation =>
-      recommendation?.trim().isNotEmpty ?? false;
+  bool get hasRecommendation => recommendation?.trim().isNotEmpty ?? false;
 
   String get severityLabel {
     switch (level) {
@@ -73,9 +72,7 @@ class Insight {
       Level.values.byName(json['level'] as String),
       recommendation: json['recommendation'] as String?,
       category: json['category'] as String?,
-      timestamp: DateTime.tryParse(
-        json['timestamp']?.toString() ?? '',
-      ),
+      timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? ''),
     );
   }
 

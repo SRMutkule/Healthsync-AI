@@ -26,10 +26,7 @@ class ProfileScreen extends StatelessWidget {
       case 'height':
         final height = double.tryParse(text);
 
-        if (height == null ||
-            !height.isFinite ||
-            height < 30 ||
-            height > 250) {
+        if (height == null || !height.isFinite || height < 30 || height > 250) {
           return 'Enter a valid height in cm';
         }
         break;
@@ -37,19 +34,13 @@ class ProfileScreen extends StatelessWidget {
       case 'weight':
         final weight = double.tryParse(text);
 
-        if (weight == null ||
-            !weight.isFinite ||
-            weight < 2 ||
-            weight > 350) {
+        if (weight == null || !weight.isFinite || weight < 2 || weight > 350) {
           return 'Enter a valid weight in kg';
         }
         break;
 
       case 'ecPhone':
-        final phone = text.replaceAll(
-          RegExp(r'[\s()-]'),
-          '',
-        );
+        final phone = text.replaceAll(RegExp(r'[\s()-]'), '');
 
         if (!RegExp(r'^\+?[0-9]{7,15}$').hasMatch(phone)) {
           return 'Enter a valid phone number';
@@ -61,23 +52,20 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _edit(
-      BuildContext context,
-      ProfileProvider p,
-      String key,
-      String label, {
-        TextInputType type = TextInputType.text,
-        int maxLines = 1,
-      }) async {
+    BuildContext context,
+    ProfileProvider p,
+    String key,
+    String label, {
+    TextInputType type = TextInputType.text,
+    int maxLines = 1,
+  }) async {
     final formKey = GlobalKey<FormState>();
     final initialValue = p.data[key] ?? '';
 
     String editedValue = initialValue;
     bool closing = false;
 
-    final navigator = Navigator.of(
-      context,
-      rootNavigator: true,
-    );
+    final navigator = Navigator.of(context, rootNavigator: true);
 
     final route = DialogRoute<String>(
       context: context,
@@ -95,9 +83,7 @@ class ProfileScreen extends StatelessWidget {
 
           FocusScope.of(dialogContext).unfocus();
 
-          Navigator.of(dialogContext).pop(
-            editedValue.trim(),
-          );
+          Navigator.of(dialogContext).pop(editedValue.trim());
         }
 
         return AlertDialog(
@@ -134,10 +120,7 @@ class ProfileScreen extends StatelessWidget {
               },
               child: const Text('Cancel'),
             ),
-            FilledButton(
-              onPressed: save,
-              child: const Text('Save'),
-            ),
+            FilledButton(onPressed: save, child: const Text('Save')),
           ],
         );
       },
@@ -157,12 +140,12 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _selectOption(
-      BuildContext context,
-      ProfileProvider p,
-      String key,
-      String label,
-      List<String> options,
-      ) async {
+    BuildContext context,
+    ProfileProvider p,
+    String key,
+    String label,
+    List<String> options,
+  ) async {
     String selected = p.data[key] ?? '';
 
     if (!options.contains(selected)) {
@@ -179,14 +162,9 @@ class ProfileScreen extends StatelessWidget {
               content: DropdownButtonFormField<String>(
                 initialValue: selected,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: options.map((option) {
-                  return DropdownMenuItem(
-                    value: option,
-                    child: Text(option),
-                  );
+                  return DropdownMenuItem(value: option, child: Text(option));
                 }).toList(),
                 onChanged: (value) {
                   if (value != null) {
@@ -227,24 +205,21 @@ class ProfileScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
   Widget _row(
-      BuildContext context,
-      ProfileProvider p,
-      String key,
-      String label,
-      IconData icon, {
-        TextInputType type = TextInputType.text,
-        int maxLines = 1,
-        String suffix = '',
-        List<String>? options,
-      }) {
+    BuildContext context,
+    ProfileProvider p,
+    String key,
+    String label,
+    IconData icon, {
+    TextInputType type = TextInputType.text,
+    int maxLines = 1,
+    String suffix = '',
+    List<String>? options,
+  }) {
     final value = p.data[key] ?? '';
     final colors = Theme.of(context).colorScheme;
 
@@ -255,33 +230,16 @@ class ProfileScreen extends StatelessWidget {
         child: Icon(icon, size: 21),
       ),
       title: Text(label),
-      subtitle: Text(
-        value.isEmpty ? 'Tap to add' : '$value$suffix',
-      ),
+      subtitle: Text(value.isEmpty ? 'Tap to add' : '$value$suffix'),
       trailing: Icon(
-        options == null
-            ? Icons.edit_outlined
-            : Icons.keyboard_arrow_down,
+        options == null ? Icons.edit_outlined : Icons.keyboard_arrow_down,
         size: 20,
       ),
       onTap: () {
         if (options != null) {
-          _selectOption(
-            context,
-            p,
-            key,
-            label,
-            options,
-          );
+          _selectOption(context, p, key, label, options);
         } else {
-          _edit(
-            context,
-            p,
-            key,
-            label,
-            type: type,
-            maxLines: maxLines,
-          );
+          _edit(context, p, key, label, type: type, maxLines: maxLines);
         }
       },
     );
@@ -321,18 +279,13 @@ class ProfileScreen extends StatelessWidget {
     return Colors.red;
   }
 
-  Widget _profileHeader(
-      BuildContext context,
-      ProfileProvider p,
-      ) {
+  Widget _profileHeader(BuildContext context, ProfileProvider p) {
     final colors = Theme.of(context).colorScheme;
     final name = (p.data['name'] ?? '').trim();
     final age = p.data['age'] ?? '';
     final gender = p.data['gender'] ?? '';
 
-    final initial = name.isEmpty
-        ? 'U'
-        : name.characters.first.toUpperCase();
+    final initial = name.isEmpty ? 'U' : name.characters.first.toUpperCase();
 
     final details = [
       if (age.isNotEmpty) '$age years',
@@ -346,10 +299,7 @@ class ProfileScreen extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              colors.primaryContainer,
-              colors.secondaryContainer,
-            ],
+            colors: [colors.primaryContainer, colors.secondaryContainer],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -399,20 +349,13 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 5),
             Text(
-              details.isEmpty
-                  ? 'Complete your health profile'
-                  : details,
+              details.isEmpty ? 'Complete your health profile' : details,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.onPrimaryContainer,
-              ),
+              style: TextStyle(color: colors.onPrimaryContainer),
             ),
             const SizedBox(height: 14),
             Chip(
-              avatar: const Icon(
-                Icons.health_and_safety,
-                size: 18,
-              ),
+              avatar: const Icon(Icons.health_and_safety, size: 18),
               label: const Text('HealthSync AI Member'),
               backgroundColor: colors.surface,
             ),
@@ -422,18 +365,13 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _bmiCard(
-      BuildContext context,
-      ProfileProvider p,
-      ) {
+  Widget _bmiCard(BuildContext context, ProfileProvider p) {
     final bmi = _calculateBMI(p);
     final age = int.tryParse(p.data['age'] ?? '');
 
     final isAdult = age != null && age >= 18;
 
-    final color = bmi == null || !isAdult
-        ? Colors.grey
-        : _bmiColor(bmi);
+    final color = bmi == null || !isAdult ? Colors.grey : _bmiColor(bmi);
 
     return Card(
       child: Padding(
@@ -445,19 +383,13 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 CircleAvatar(
                   backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    Icons.monitor_weight_outlined,
-                    color: color,
-                  ),
+                  child: Icon(Icons.monitor_weight_outlined, color: color),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
                     'Body Mass Index (BMI)',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -483,10 +415,7 @@ class ProfileScreen extends StatelessWidget {
                         ? 'Adult BMI classification unavailable'
                         : _bmiStatus(bmi),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: color, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -541,7 +470,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'BMI is a general screening measure, '
-                  'not a medical diagnosis.',
+              'not a medical diagnosis.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -550,10 +479,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _deviceCard(
-      BuildContext context,
-      HealthProvider h,
-      ) {
+  Widget _deviceCard(BuildContext context, HealthProvider h) {
     final color = h.connected ? Colors.green : Colors.grey;
 
     final String connectionStatus;
@@ -578,11 +504,7 @@ class ProfileScreen extends StatelessWidget {
                 CircleAvatar(
                   radius: 25,
                   backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    Icons.watch,
-                    color: color,
-                    size: 28,
-                  ),
+                  child: Icon(Icons.watch, color: color, size: 28),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -590,19 +512,14 @@ class ProfileScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        h.connected
-                            ? h.deviceName
-                            : 'Health Device',
+                        h.connected ? h.deviceName : 'Health Device',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        connectionStatus,
-                        style: TextStyle(color: color),
-                      ),
+                      Text(connectionStatus, style: TextStyle(color: color)),
                     ],
                   ),
                 ),
@@ -610,9 +527,7 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(
                     height: 22,
                     width: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
                   Icon(
@@ -632,41 +547,28 @@ class ProfileScreen extends StatelessWidget {
                   const Expanded(child: Text('Battery level')),
                   Text(
                     h.hasBattery ? '${h.battery}%' : 'N/A',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
               if (h.hasBattery) ...[
                 const SizedBox(height: 10),
                 LinearProgressIndicator(
-                  value: (h.battery / 100)
-                      .clamp(0.0, 1.0)
-                      .toDouble(),
+                  value: (h.battery / 100).clamp(0.0, 1.0).toDouble(),
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(8),
-                  color: h.battery <= 20
-                      ? Colors.red
-                      : Colors.green,
+                  color: h.battery <= 20 ? Colors.red : Colors.green,
                 ),
               ],
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Icon(
-                    Icons.favorite,
-                    color: Colors.red,
-                  ),
+                  const Icon(Icons.favorite, color: Colors.red),
                   const SizedBox(width: 8),
                   const Expanded(child: Text('Heart rate')),
                   Text(
-                    h.hasHeartRate
-                        ? '${h.heartRate.round()} BPM'
-                        : 'N/A',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    h.hasHeartRate ? '${h.heartRate.round()} BPM' : 'N/A',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -679,16 +581,12 @@ class ProfileScreen extends StatelessWidget {
                       : () => h.syncData(),
                   icon: h.syncing
                       ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
-                  )
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.sync),
-                  label: Text(
-                    h.syncing ? 'Syncing...' : 'Sync device',
-                  ),
+                  label: Text(h.syncing ? 'Syncing...' : 'Sync device'),
                 ),
               ),
               if (h.demoMode)
@@ -703,7 +601,7 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const Text(
                 'Connect your smartwatch from the Device screen '
-                    'to view available health measurements.',
+                'to view available health measurements.',
               ),
             ],
           ],
@@ -712,25 +610,15 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _callEmergencyContact(
-      BuildContext context,
-      String phone,
-      ) async {
-    final number = phone.replaceAll(
-      RegExp(r'[\s()-]'),
-      '',
-    );
+  Future<void> _callEmergencyContact(BuildContext context, String phone) async {
+    final number = phone.replaceAll(RegExp(r'[\s()-]'), '');
 
-    if (_validate('ecPhone', number) != null ||
-        number.isEmpty) {
+    if (_validate('ecPhone', number) != null || number.isEmpty) {
       _showMessage(context, 'Invalid emergency contact number');
       return;
     }
 
-    final uri = Uri(
-      scheme: 'tel',
-      path: number,
-    );
+    final uri = Uri(scheme: 'tel', path: number);
 
     try {
       final launched = await launchUrl(
@@ -748,10 +636,7 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _clearData(
-      BuildContext context,
-      ProfileProvider p,
-      ) async {
+  Future<void> _clearData(BuildContext context, ProfileProvider p) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -764,9 +649,9 @@ class ProfileScreen extends StatelessWidget {
           title: const Text('Clear profile data?'),
           content: const Text(
             'This will remove your personal information, '
-                'medical history, emergency contact and saved '
-                'profile settings from this device.\n\n'
-                'This action cannot be undone.',
+            'medical history, emergency contact and saved '
+            'profile settings from this device.\n\n'
+            'This action cannot be undone.',
           ),
           actions: [
             TextButton(
@@ -820,13 +705,7 @@ class ProfileScreen extends StatelessWidget {
         Card(
           child: Column(
             children: [
-              _row(
-                context,
-                p,
-                'name',
-                'Full name',
-                Icons.person_outline,
-              ),
+              _row(context, p, 'name', 'Full name', Icons.person_outline),
               const Divider(height: 1),
               _row(
                 context,
@@ -844,12 +723,7 @@ class ProfileScreen extends StatelessWidget {
                 'gender',
                 'Gender',
                 Icons.wc,
-                options: [
-                  'Male',
-                  'Female',
-                  'Other',
-                  'Prefer not to say',
-                ],
+                options: ['Male', 'Female', 'Other', 'Prefer not to say'],
               ),
               const Divider(height: 1),
               _row(
@@ -858,9 +732,7 @@ class ProfileScreen extends StatelessWidget {
                 'height',
                 'Height',
                 Icons.height,
-                type: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                type: const TextInputType.numberWithOptions(decimal: true),
                 suffix: ' cm',
               ),
               const Divider(height: 1),
@@ -870,9 +742,7 @@ class ProfileScreen extends StatelessWidget {
                 'weight',
                 'Weight',
                 Icons.monitor_weight_outlined,
-                type: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                type: const TextInputType.numberWithOptions(decimal: true),
                 suffix: ' kg',
               ),
             ],
@@ -961,9 +831,7 @@ class ProfileScreen extends StatelessWidget {
                     const Expanded(
                       child: Text(
                         'Daily step goal',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                     Text(
@@ -978,9 +846,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Slider(
-                  value: p.stepGoal
-                      .clamp(2000, 20000)
-                      .toDouble(),
+                  value: p.stepGoal.clamp(2000, 20000).toDouble(),
                   min: 2000,
                   max: 20000,
                   divisions: 36,
@@ -991,10 +857,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('2,000 steps'),
-                    Text('20,000 steps'),
-                  ],
+                  children: [Text('2,000 steps'), Text('20,000 steps')],
                 ),
               ],
             ),
@@ -1055,10 +918,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     onPressed: phone.trim().isEmpty
                         ? null
-                        : () => _callEmergencyContact(
-                      context,
-                      phone,
-                    ),
+                        : () => _callEmergencyContact(context, phone),
                     icon: const Icon(Icons.call),
                     label: const Text(
                       'Call emergency contact',
@@ -1079,21 +939,15 @@ class ProfileScreen extends StatelessWidget {
               SwitchListTile(
                 secondary: const Icon(Icons.dark_mode_outlined),
                 title: const Text('Dark mode'),
-                subtitle: const Text(
-                  'Use dark application theme',
-                ),
+                subtitle: const Text('Use dark application theme'),
                 value: p.darkMode,
                 onChanged: p.setDark,
               ),
               const Divider(height: 1),
               SwitchListTile(
-                secondary: const Icon(
-                  Icons.notifications_active_outlined,
-                ),
+                secondary: const Icon(Icons.notifications_active_outlined),
                 title: const Text('Health alerts'),
-                subtitle: const Text(
-                  'Manage health alert preference',
-                ),
+                subtitle: const Text('Manage health alert preference'),
                 value: p.notifications,
                 onChanged: p.setNotifications,
               ),
@@ -1107,10 +961,7 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             children: [
               const ListTile(
-                leading: Icon(
-                  Icons.lock_outline,
-                  color: Colors.green,
-                ),
+                leading: Icon(Icons.lock_outline, color: Colors.green),
                 title: Text('Local profile storage'),
                 subtitle: Text(
                   'Your profile information is saved on this device.',
@@ -1129,10 +980,7 @@ class ProfileScreen extends StatelessWidget {
                 subtitle: const Text(
                   'Remove saved profile information and settings',
                 ),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: Colors.red,
-                ),
+                trailing: const Icon(Icons.chevron_right, color: Colors.red),
                 onTap: () => _clearData(context, p),
               ),
             ],
@@ -1154,9 +1002,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 title: const Text(
                   'HealthSync AI',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: const Text(
                   'Smart Health & Activity Monitoring\nVersion 1.0.0',
@@ -1167,17 +1013,13 @@ class ProfileScreen extends StatelessWidget {
               const ListTile(
                 leading: Icon(Icons.bluetooth),
                 title: Text('BLE Integration'),
-                subtitle: Text(
-                  'Supports compatible Bluetooth health devices',
-                ),
+                subtitle: Text('Supports compatible Bluetooth health devices'),
               ),
               const Divider(height: 1),
               const ListTile(
                 leading: Icon(Icons.psychology_outlined),
                 title: Text('AI Health Assistant'),
-                subtitle: Text(
-                  'Health insights and wellness recommendations',
-                ),
+                subtitle: Text('Health insights and wellness recommendations'),
               ),
             ],
           ),

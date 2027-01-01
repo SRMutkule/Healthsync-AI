@@ -14,12 +14,7 @@ class _Dest {
   final IconData icon;
   final IconData selectedIcon;
 
-  const _Dest(
-      this.title,
-      this.label,
-      this.icon,
-      this.selectedIcon,
-      );
+  const _Dest(this.title, this.label, this.icon, this.selectedIcon);
 }
 
 class MainShell extends StatefulWidget {
@@ -33,12 +28,7 @@ class _MainShellState extends State<MainShell> {
   int index = 0;
 
   static const dests = [
-    _Dest(
-      'Dashboard',
-      'Home',
-      Icons.home_outlined,
-      Icons.home_rounded,
-    ),
+    _Dest('Dashboard', 'Home', Icons.home_outlined, Icons.home_rounded),
     _Dest(
       'Vitals',
       'Vitals',
@@ -63,12 +53,7 @@ class _MainShellState extends State<MainShell> {
       Icons.location_on_outlined,
       Icons.location_on_rounded,
     ),
-    _Dest(
-      'Device',
-      'Device',
-      Icons.watch_outlined,
-      Icons.watch_rounded,
-    ),
+    _Dest('Device', 'Device', Icons.watch_outlined, Icons.watch_rounded),
     _Dest(
       'Profile',
       'Profile',
@@ -150,10 +135,7 @@ class _MainShellState extends State<MainShell> {
               if (isWide) ...[
                 _buildNavigationRail(context),
 
-                const VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                ),
+                const VerticalDivider(width: 1, thickness: 1),
               ],
 
               Expanded(
@@ -161,10 +143,9 @@ class _MainShellState extends State<MainShell> {
                   index: index,
                   children: List.generate(
                     dests.length,
-                        (i) => TickerMode(
+                    (i) => TickerMode(
                       enabled: i == index,
-                      child: _pages[i] ??
-                          const SizedBox.shrink(),
+                      child: _pages[i] ?? const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -173,16 +154,12 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
 
-        bottomNavigationBar: isWide
-            ? null
-            : _buildBottomNavigation(context),
+        bottomNavigationBar: isWide ? null : _buildBottomNavigation(context),
       ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar(
-      BuildContext context,
-      ) {
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
     return AppBar(
@@ -206,9 +183,7 @@ class _MainShellState extends State<MainShell> {
           onPressed: () => go(5),
           icon: Icon(
             Icons.bluetooth_rounded,
-            color: index == 5
-                ? colors.primary
-                : colors.onSurfaceVariant,
+            color: index == 5 ? colors.primary : colors.onSurfaceVariant,
           ),
         ),
 
@@ -247,9 +222,7 @@ class _MainShellState extends State<MainShell> {
 
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            20, 24, 20, 24,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
 
           child: Container(
             width: double.infinity,
@@ -260,11 +233,7 @@ class _MainShellState extends State<MainShell> {
                 end: Alignment.bottomRight,
                 colors: [
                   colors.primary,
-                  Color.lerp(
-                    colors.primary,
-                    colors.surface,
-                    0.15,
-                  )!,
+                  Color.lerp(colors.primary, colors.surface, 0.15)!,
                 ],
               ),
               borderRadius: BorderRadius.circular(24),
@@ -358,14 +327,9 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _sectionTitle(
-      BuildContext context,
-      String title,
-      ) {
+  Widget _sectionTitle(BuildContext context, String title) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        28, 16, 16, 8,
-      ),
+      padding: const EdgeInsets.fromLTRB(28, 16, 16, 8),
 
       child: Text(
         title,
@@ -373,9 +337,7 @@ class _MainShellState extends State<MainShell> {
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurfaceVariant,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -400,9 +362,7 @@ class _MainShellState extends State<MainShell> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(
-                alpha: isDark ? 0.20 : 0.08,
-              ),
+              color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.08),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -415,13 +375,7 @@ class _MainShellState extends State<MainShell> {
           child: Row(
             children: [
               for (final i in barIndices)
-                Expanded(
-                  child: _buildNavItem(
-                    context,
-                    i,
-                    index == i,
-                  ),
-                ),
+                Expanded(child: _buildNavItem(context, i, index == i)),
             ],
           ),
         ),
@@ -429,17 +383,11 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildNavItem(
-      BuildContext context,
-      int i,
-      bool selected,
-      ) {
+  Widget _buildNavItem(BuildContext context, int i, bool selected) {
     final colors = Theme.of(context).colorScheme;
     final dest = dests[i];
 
-    final foreground = selected
-        ? colors.primary
-        : colors.onSurfaceVariant;
+    final foreground = selected ? colors.primary : colors.onSurfaceVariant;
 
     return Semantics(
       selected: selected,
@@ -455,9 +403,7 @@ class _MainShellState extends State<MainShell> {
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
           focusColor: Colors.transparent,
-          overlayColor: const WidgetStatePropertyAll(
-            Colors.transparent,
-          ),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -473,13 +419,9 @@ class _MainShellState extends State<MainShell> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Icon(
-                  selected
-                      ? dest.selectedIcon
-                      : dest.icon,
+                  selected ? dest.selectedIcon : dest.icon,
                   size: 24,
-                  color: selected
-                      ? colors.onPrimaryContainer
-                      : foreground,
+                  color: selected ? colors.onPrimaryContainer : foreground,
                 ),
               ),
               const SizedBox(height: 5),
@@ -489,9 +431,7 @@ class _MainShellState extends State<MainShell> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: selected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: foreground,
                 ),
               ),
@@ -502,9 +442,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildNavigationRail(
-      BuildContext context,
-      ) {
+  Widget _buildNavigationRail(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final width = MediaQuery.sizeOf(context).width;
     final extended = width >= 1100;

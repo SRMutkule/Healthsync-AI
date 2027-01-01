@@ -11,7 +11,6 @@ import '../utils/status.dart';
 /// This service provides informational guidance,
 /// not medical diagnoses.
 class AiService {
-
   static bool hasHealthData(HealthProvider h) {
     return h.hasHeartRate ||
         h.hasSpO2 ||
@@ -25,15 +24,10 @@ class AiService {
   }
 
   static String _demoNotice(HealthProvider h) {
-    return h.demoMode
-        ? 'Demo Mode: These readings are simulated.\n\n'
-        : '';
+    return h.demoMode ? 'Demo Mode: These readings are simulated.\n\n' : '';
   }
 
-  static List<Insight> analyze(
-      HealthProvider h,
-      ProfileProvider p,
-      ) {
+  static List<Insight> analyze(HealthProvider h, ProfileProvider p) {
     final out = <Insight>[];
 
     // HEART RATE
@@ -43,15 +37,15 @@ class AiService {
       out.add(
         Insight(
           '${_source(h)} heart rate: '
-              '${h.heartRate.round()} bpm',
+          '${h.heartRate.round()} bpm',
 
           hr.level == Level.good
               ? 'Within the typical adult resting range. '
-              'Interpret this reading alongside activity '
-              'and symptoms.'
+                    'Interpret this reading alongside activity '
+                    'and symptoms.'
               : 'Outside the typical adult resting range. '
-              'If you feel well, rest and re-check. '
-              'Seek medical advice if unusual readings persist.',
+                    'If you feel well, rest and re-check. '
+                    'Seek medical advice if unusual readings persist.',
 
           hr.level,
         ),
@@ -65,15 +59,15 @@ class AiService {
       out.add(
         Insight(
           '${_source(h)} oxygen saturation: '
-              '${h.spo2.round()}%',
+          '${h.spo2.round()}%',
 
           o2.level == Level.good
               ? 'Within the typical reference range '
-              'for many healthy adults.'
+                    'for many healthy adults.'
               : 'Outside the typical reference range. '
-              'Check sensor fit and measurement accuracy. '
-              'Seek prompt medical advice for persistent '
-              'low readings.',
+                    'Check sensor fit and measurement accuracy. '
+                    'Seek prompt medical advice for persistent '
+                    'low readings.',
 
           o2.level,
         ),
@@ -82,25 +76,22 @@ class AiService {
 
     // BLOOD PRESSURE
     if (h.hasBloodPressure) {
-      final bp = bpStatus(
-        h.systolic,
-        h.diastolic,
-      );
+      final bp = bpStatus(h.systolic, h.diastolic);
 
       out.add(
         Insight(
           '${_source(h)} blood pressure: '
-              '${h.systolic.round()}/'
-              '${h.diastolic.round()} mmHg',
+          '${h.systolic.round()}/'
+          '${h.diastolic.round()} mmHg',
 
           bp.level == Level.good
               ? 'Within the configured reference range. '
-              'A single reading does not establish '
-              'your overall health.'
+                    'A single reading does not establish '
+                    'your overall health.'
               : 'Outside the configured reference range. '
-              'Re-measure using a validated monitor '
-              'after resting, and seek medical advice '
-              'if unusual readings persist.',
+                    'Re-measure using a validated monitor '
+                    'after resting, and seek medical advice '
+                    'if unusual readings persist.',
 
           bp.level,
         ),
@@ -114,13 +105,13 @@ class AiService {
       out.add(
         Insight(
           '${_source(h)} temperature: '
-              '${h.temperature.toStringAsFixed(1)} °C',
+          '${h.temperature.toStringAsFixed(1)} °C',
 
           temp.level == Level.good
               ? 'Within the configured temperature range.'
               : 'Outside the configured temperature range. '
-              'Confirm with a reliable thermometer. '
-              'Consider symptoms and measurement location.',
+                    'Confirm with a reliable thermometer. '
+                    'Consider symptoms and measurement location.',
 
           temp.level,
         ),
@@ -136,26 +127,23 @@ class AiService {
       out.add(
         Insight(
           '${_source(h)} steps: '
-              '$steps / ${p.stepGoal}',
+          '$steps / ${p.stepGoal}',
 
           ratio >= 1
               ? 'Daily step goal reached.'
               : ratio >= 0.5
               ? 'You are over halfway to your daily goal.'
               : 'You have completed '
-              '${(ratio * 100).round()}% '
-              'of your daily goal.',
+                    '${(ratio * 100).round()}% '
+                    'of your daily goal.',
 
-          ratio >= 0.5
-              ? Level.good
-              : Level.warn,
+          ratio >= 0.5 ? Level.good : Level.warn,
         ),
       );
     }
 
     // MEDICAL HISTORY
-    final conditions =
-    (p.data['conditions'] ?? '').toString().trim();
+    final conditions = (p.data['conditions'] ?? '').toString().trim();
 
     if (out.isNotEmpty && conditions.isNotEmpty) {
       out.add(
@@ -172,10 +160,7 @@ class AiService {
     return out;
   }
 
-  static List<String> recommendations(
-      HealthProvider h,
-      ProfileProvider p,
-      ) {
+  static List<String> recommendations(HealthProvider h, ProfileProvider p) {
     final r = <String>[];
 
     // Simulated data must not generate
@@ -183,61 +168,53 @@ class AiService {
     if (h.demoMode) {
       r.add(
         'Demo Mode is active. Sensor-specific suggestions '
-            'are for demonstration only.',
+        'are for demonstration only.',
       );
     }
 
     // HEART RATE
-    if (h.hasHeartRate &&
-        hrStatus(h.heartRate).level != Level.good) {
+    if (h.hasHeartRate && hrStatus(h.heartRate).level != Level.good) {
       r.add(
         'If you feel well, rest and re-check your heart rate. '
-            'Seek medical advice if unusual readings persist.',
+        'Seek medical advice if unusual readings persist.',
       );
     }
 
     // BLOOD OXYGEN
-    if (h.hasSpO2 &&
-        spo2Status(h.spo2).level != Level.good) {
+    if (h.hasSpO2 && spo2Status(h.spo2).level != Level.good) {
       r.add(
         'Check the oxygen sensor fit and keep your hand still. '
-            'Seek prompt medical advice for persistent low readings.',
+        'Seek prompt medical advice for persistent low readings.',
       );
     }
 
     // BLOOD PRESSURE
     if (h.hasBloodPressure &&
-        bpStatus(
-          h.systolic,
-          h.diastolic,
-        ).level != Level.good) {
+        bpStatus(h.systolic, h.diastolic).level != Level.good) {
       r.add(
         'Re-check blood pressure with a validated monitor '
-            'after sitting quietly for five minutes.',
+        'after sitting quietly for five minutes.',
       );
     }
 
     // TEMPERATURE
-    if (h.hasTemperature &&
-        tempStatus(h.temperature).level != Level.good) {
+    if (h.hasTemperature && tempStatus(h.temperature).level != Level.good) {
       r.add(
         'Confirm your temperature with a reliable thermometer. '
-            'Seek medical advice if abnormal readings persist '
-            'or you feel unwell.',
+        'Seek medical advice if abnormal readings persist '
+        'or you feel unwell.',
       );
     }
 
     // ACTIVITY
     final steps = h.healthData.steps;
 
-    if (steps != null &&
-        p.stepGoal > 0 &&
-        steps < p.stepGoal) {
+    if (steps != null && p.stepGoal > 0 && steps < p.stepGoal) {
       final remaining = p.stepGoal - steps;
 
       r.add(
         '$remaining steps remain toward your daily goal. '
-            'Stay active as appropriate for your health.',
+        'Stay active as appropriate for your health.',
       );
     }
 
@@ -285,16 +262,10 @@ class AiService {
     return keywords.any(q.contains);
   }
 
-
-  static String answer(
-      String q,
-      HealthProvider h,
-      ProfileProvider p,
-      ) {
+  static String answer(String q, HealthProvider h, ProfileProvider p) {
     final s = q.toLowerCase().trim();
 
-    bool has(List<String> words) =>
-        words.any(s.contains);
+    bool has(List<String> words) => words.any(s.contains);
 
     final demo = _demoNotice(h);
 
@@ -309,11 +280,7 @@ class AiService {
           '(112 in India). Do not wait for app readings.';
     }
 
-    if (has([
-      'bluetooth',
-      'connected',
-      'device status',
-    ])) {
+    if (has(['bluetooth', 'connected', 'device status'])) {
       if (h.connecting) {
         return 'Your BLE device is connecting.';
       }
@@ -346,12 +313,7 @@ class AiService {
           'determine your overall health.';
     }
 
-    if (has([
-      'spo2',
-      'spo₂',
-      'oxygen',
-      'saturation',
-    ])) {
+    if (has(['spo2', 'spo₂', 'oxygen', 'saturation'])) {
       if (!h.hasSpO2) {
         return 'SpO₂ data is unavailable. '
             'Your device or current BLE service may not '
@@ -367,12 +329,8 @@ class AiService {
           'low readings.';
     }
 
-    if (has([
-      'blood pressure',
-      'systolic',
-      'diastolic',
-      'hypertension',
-    ]) || RegExp(r'\bbp\b').hasMatch(s)) {
+    if (has(['blood pressure', 'systolic', 'diastolic', 'hypertension']) ||
+        RegExp(r'\bbp\b').hasMatch(s)) {
       if (!h.hasBloodPressure) {
         return 'Blood pressure data is unavailable. '
             'Connect a compatible, validated blood '
@@ -401,14 +359,7 @@ class AiService {
           'unusual readings with a reliable thermometer.';
     }
 
-    if (has([
-      'step',
-      'walk',
-      'activity',
-      'active',
-      'exercise',
-      'workout',
-    ])) {
+    if (has(['step', 'walk', 'activity', 'active', 'exercise', 'workout'])) {
       final data = h.healthData;
 
       if (data.steps == null) {
@@ -424,8 +375,7 @@ class AiService {
       result.writeln('Daily goal: ${p.stepGoal}');
 
       if (p.stepGoal > 0) {
-        final progress =
-        (data.steps! / p.stepGoal * 100).round();
+        final progress = (data.steps! / p.stepGoal * 100).round();
 
         result.writeln('Goal progress: $progress%');
       }
@@ -433,7 +383,7 @@ class AiService {
       if (data.distance != null) {
         result.writeln(
           'Distance: '
-              '${data.distance!.toStringAsFixed(2)} km',
+          '${data.distance!.toStringAsFixed(2)} km',
         );
       } else {
         result.writeln('Distance: Unavailable');
@@ -442,16 +392,14 @@ class AiService {
       if (data.calories != null) {
         result.writeln(
           'Estimated calories: '
-              '${data.calories!.round()} kcal',
+          '${data.calories!.round()} kcal',
         );
       } else {
         result.writeln('Calories: Unavailable');
       }
 
       if (h.demoMode) {
-        result.writeln(
-          'Simulated active time: ${h.activeMinutes} min',
-        );
+        result.writeln('Simulated active time: ${h.activeMinutes} min');
       }
 
       return result.toString().trim();
@@ -503,12 +451,7 @@ class AiService {
           'It is not a clinically validated assessment.';
     }
 
-    if (has([
-      'summary',
-      'overall health',
-      'health report',
-      'all readings',
-    ])) {
+    if (has(['summary', 'overall health', 'health report', 'all readings'])) {
       if (!hasHealthData(h)) {
         return 'No health measurements are available. '
             'Connect a compatible BLE device.';
@@ -519,42 +462,26 @@ class AiService {
       result.writeln('Health measurement summary:\n');
 
       result.writeln(
-        'Heart rate: ${h.hasHeartRate
-            ? "${h.heartRate.round()} bpm"
-            : "N/A"}',
+        'Heart rate: ${h.hasHeartRate ? "${h.heartRate.round()} bpm" : "N/A"}',
+      );
+
+      result.writeln('SpO₂: ${h.hasSpO2 ? "${h.spo2.round()}%" : "N/A"}');
+
+      result.writeln(
+        'Blood pressure: ${h.hasBloodPressure ? "${h.systolic.round()}/${h.diastolic.round()} mmHg" : "N/A"}',
       );
 
       result.writeln(
-        'SpO₂: ${h.hasSpO2
-            ? "${h.spo2.round()}%"
-            : "N/A"}',
+        'Temperature: ${h.hasTemperature ? "${h.temperature.toStringAsFixed(1)} °C" : "N/A"}',
       );
 
-      result.writeln(
-        'Blood pressure: ${h.hasBloodPressure
-            ? "${h.systolic.round()}/${h.diastolic.round()} mmHg"
-            : "N/A"}',
-      );
+      result.writeln('Steps: ${h.healthData.steps ?? "N/A"}');
 
-      result.writeln(
-        'Temperature: ${h.hasTemperature
-            ? "${h.temperature.toStringAsFixed(1)} °C"
-            : "N/A"}',
-      );
-
-      result.writeln(
-        'Steps: ${h.healthData.steps ?? "N/A"}',
-      );
-
-      result.writeln(
-        'Battery: ${h.hasBattery
-            ? "${h.battery}%"
-            : "N/A"}',
-      );
+      result.writeln('Battery: ${h.hasBattery ? "${h.battery}%" : "N/A"}');
 
       result.writeln(
         '\nThis summary is informational, '
-            'not a medical diagnosis.',
+        'not a medical diagnosis.',
       );
 
       return result.toString();
@@ -575,12 +502,7 @@ class AiService {
           'by your healthcare professional.';
     }
 
-    if (has([
-      'diet',
-      'food',
-      'nutrition',
-      'weight',
-    ])) {
+    if (has(['diet', 'food', 'nutrition', 'weight'])) {
       return 'Build meals around vegetables, fruits, '
           'whole grains, legumes and suitable protein '
           'sources. Individual nutritional needs vary. '
@@ -588,11 +510,7 @@ class AiService {
           'personalized plan.';
     }
 
-    if (has([
-      'stress',
-      'anxiety',
-      'mental',
-    ])) {
+    if (has(['stress', 'anxiety', 'mental'])) {
       return 'Consider relaxation exercises, regular '
           'sleep, journaling or appropriate physical '
           'activity. If stress or anxiety persists, '
@@ -600,12 +518,7 @@ class AiService {
           'professional.';
     }
 
-    if (has([
-      'recommendation',
-      'suggestion',
-      'tips',
-      'advice',
-    ])) {
+    if (has(['recommendation', 'suggestion', 'tips', 'advice'])) {
       final tips = recommendations(h, p);
 
       return tips

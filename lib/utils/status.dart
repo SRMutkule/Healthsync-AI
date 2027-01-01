@@ -10,8 +10,7 @@ class Status {
 
   bool get isAvailable => label != 'N/A';
 
-  Color get color =>
-      isAvailable ? levelColor(level) : Colors.grey;
+  Color get color => isAvailable ? levelColor(level) : Colors.grey;
 }
 
 const unavailableStatus = Status('N/A', Level.warn);
@@ -30,9 +29,7 @@ Color levelColor(Level level) {
 }
 
 bool isValidReading(double? value) {
-  return value != null &&
-      value.isFinite &&
-      value > 0;
+  return value != null && value.isFinite && value > 0;
 }
 
 Status hrStatus(double? value) {
@@ -60,9 +57,7 @@ Status hrStatus(double? value) {
 }
 
 Status spo2Status(double? value) {
-  if (value == null ||
-      !isValidReading(value) ||
-      value > 100) {
+  if (value == null || !isValidReading(value) || value > 100) {
     return unavailableStatus;
   }
 
@@ -168,10 +163,7 @@ Status activityStatus(int? steps, int goal) {
 }
 
 Status healthScoreStatus(double? score) {
-  if (score == null ||
-      !score.isFinite ||
-      score < 0 ||
-      score > 100) {
+  if (score == null || !score.isFinite || score < 0 || score > 100) {
     return unavailableStatus;
   }
 

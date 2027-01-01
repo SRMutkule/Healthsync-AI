@@ -9,21 +9,18 @@ import '../widgets/common.dart';
 class DashboardScreen extends StatelessWidget {
   final void Function(int) onNavigate;
 
-  const DashboardScreen({
-    super.key,
-    required this.onNavigate,
-  });
+  const DashboardScreen({super.key, required this.onNavigate});
 
   @override
   Widget build(BuildContext context) {
     final h = context.watch<HealthProvider>();
 
     final name = context.select<ProfileProvider, String>(
-          (provider) => provider.name,
+      (provider) => provider.name,
     );
 
     final stepGoal = context.select<ProfileProvider, int>(
-          (provider) => provider.stepGoal,
+      (provider) => provider.stepGoal,
     );
 
     final theme = Theme.of(context);
@@ -46,18 +43,14 @@ class DashboardScreen extends StatelessWidget {
       children: [
         Text(
           'Hello, $name 👋',
-          style: t.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: t.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
 
         const SizedBox(height: 6),
 
         Text(
           'Monitor your health and daily activity.',
-          style: t.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+          style: t.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
         ),
 
         const SizedBox(height: 12),
@@ -93,8 +86,7 @@ class DashboardScreen extends StatelessWidget {
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       h.connecting
@@ -128,10 +120,7 @@ class DashboardScreen extends StatelessWidget {
               if (!h.connected && !h.connecting)
                 IconButton(
                   onPressed: () => onNavigate(5),
-                  icon: const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 18,
-                  ),
+                  icon: const Icon(Icons.arrow_forward_ios, size: 18),
                 ),
             ],
           ),
@@ -144,25 +133,18 @@ class DashboardScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-
                 SizedBox(
                   width: 96,
                   height: 96,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-
                       SizedBox.expand(
                         child: CircularProgressIndicator(
-                          value: hasScore
-                              ? score / 100
-                              : 0.0,
+                          value: hasScore ? score / 100 : 0.0,
                           strokeWidth: 9,
                           color: scoreColor,
-                          backgroundColor:
-                          scoreColor.withValues(
-                            alpha: 0.15,
-                          ),
+                          backgroundColor: scoreColor.withValues(alpha: 0.15),
                         ),
                       ),
 
@@ -181,14 +163,10 @@ class DashboardScreen extends StatelessWidget {
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-
                       Text(
-                        h.demoMode
-                            ? 'Demo Health Score'
-                            : 'Health Score',
+                        h.demoMode ? 'Demo Health Score' : 'Health Score',
                         style: t.titleLarge,
                       ),
 
@@ -197,15 +175,15 @@ class DashboardScreen extends StatelessWidget {
                       Text(
                         !hasScore
                             ? 'Insufficient sensor data to '
-                            'calculate a health score.'
+                                  'calculate a health score.'
                             : score >= 80
                             ? 'High score based on the '
-                            'available readings.'
+                                  'available readings.'
                             : score >= 60
                             ? 'Some readings may '
-                            'need attention.'
+                                  'need attention.'
                             : 'Review the available '
-                            'health readings.',
+                                  'health readings.',
                         style: t.bodyMedium,
                       ),
 
@@ -220,9 +198,7 @@ class DashboardScreen extends StatelessWidget {
                         ),
 
                         label: Text(
-                          h.connected
-                              ? h.deviceName
-                              : 'Connect Device',
+                          h.connected ? h.deviceName : 'Connect Device',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -245,7 +221,6 @@ class DashboardScreen extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-
                   Icon(
                     Icons.battery_full,
                     color: !h.hasBattery
@@ -259,31 +234,23 @@ class DashboardScreen extends StatelessWidget {
 
                   Expanded(
                     child: Text(
-                      h.hasBattery
-                          ? 'Battery: ${h.battery}%'
-                          : 'Battery: N/A',
+                      h.hasBattery ? 'Battery: ${h.battery}%' : 'Battery: N/A',
                       style: t.bodyMedium,
                     ),
                   ),
 
                   TextButton.icon(
-                    onPressed: h.syncing || h.connecting
-                        ? null
-                        : h.syncData,
+                    onPressed: h.syncing || h.connecting ? null : h.syncData,
 
                     icon: h.syncing
                         ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.sync),
 
-                    label: Text(
-                      h.syncing ? 'Syncing...' : 'Sync',
-                    ),
+                    label: Text(h.syncing ? 'Syncing...' : 'Sync'),
                   ),
                 ],
               ),
@@ -304,9 +271,7 @@ class DashboardScreen extends StatelessWidget {
 
               title: Text(
                 h.error!,
-                style: TextStyle(
-                  color: colors.onErrorContainer,
-                ),
+                style: TextStyle(color: colors.onErrorContainer),
               ),
 
               trailing: IconButton(
@@ -324,19 +289,13 @@ class DashboardScreen extends StatelessWidget {
             icon: Icons.favorite,
             label: 'Heart Rate',
 
-            value: h.hasHeartRate
-                ? '${h.heartRate.round()}'
-                : 'N/A',
+            value: h.hasHeartRate ? '${h.heartRate.round()}' : 'N/A',
 
             unit: h.hasHeartRate ? 'bpm' : '',
 
-            color: h.hasHeartRate
-                ? Colors.redAccent
-                : Colors.grey,
+            color: h.hasHeartRate ? Colors.redAccent : Colors.grey,
 
-            status: h.hasHeartRate
-                ? hrStatus(h.heartRate)
-                : null,
+            status: h.hasHeartRate ? hrStatus(h.heartRate) : null,
 
             onTap: () => onNavigate(1),
           ),
@@ -345,19 +304,13 @@ class DashboardScreen extends StatelessWidget {
             icon: Icons.air,
             label: 'SpO₂',
 
-            value: h.hasSpO2
-                ? '${h.spo2.round()}'
-                : 'N/A',
+            value: h.hasSpO2 ? '${h.spo2.round()}' : 'N/A',
 
             unit: h.hasSpO2 ? '%' : '',
 
-            color: h.hasSpO2
-                ? Colors.blue
-                : Colors.grey,
+            color: h.hasSpO2 ? Colors.blue : Colors.grey,
 
-            status: h.hasSpO2
-                ? spo2Status(h.spo2)
-                : null,
+            status: h.hasSpO2 ? spo2Status(h.spo2) : null,
 
             onTap: () => onNavigate(1),
           ),
@@ -367,22 +320,15 @@ class DashboardScreen extends StatelessWidget {
 
             value: h.hasBloodPressure
                 ? '${h.systolic.round()}/'
-                '${h.diastolic.round()}'
+                      '${h.diastolic.round()}'
                 : 'N/A',
 
-            unit: h.hasBloodPressure
-                ? 'mmHg'
-                : '',
+            unit: h.hasBloodPressure ? 'mmHg' : '',
 
-            color: h.hasBloodPressure
-                ? Colors.purple
-                : Colors.grey,
+            color: h.hasBloodPressure ? Colors.purple : Colors.grey,
 
             status: h.hasBloodPressure
-                ? bpStatus(
-              h.systolic,
-              h.diastolic,
-            )
+                ? bpStatus(h.systolic, h.diastolic)
                 : null,
 
             onTap: () => onNavigate(1),
@@ -392,19 +338,13 @@ class DashboardScreen extends StatelessWidget {
             icon: Icons.thermostat,
             label: 'Temperature',
 
-            value: h.hasTemperature
-                ? h.temperature.toStringAsFixed(1)
-                : 'N/A',
+            value: h.hasTemperature ? h.temperature.toStringAsFixed(1) : 'N/A',
 
             unit: h.hasTemperature ? '°C' : '',
 
-            color: h.hasTemperature
-                ? Colors.orange
-                : Colors.grey,
+            color: h.hasTemperature ? Colors.orange : Colors.grey,
 
-            status: h.hasTemperature
-                ? tempStatus(h.temperature)
-                : null,
+            status: h.hasTemperature ? tempStatus(h.temperature) : null,
 
             onTap: () => onNavigate(1),
           ),
@@ -413,17 +353,11 @@ class DashboardScreen extends StatelessWidget {
             icon: Icons.directions_walk,
             label: 'Steps',
 
-            value: h.hasActivityData
-                ? '${h.steps}'
-                : 'N/A',
+            value: h.hasActivityData ? '${h.steps}' : 'N/A',
 
-            unit: h.hasActivityData
-                ? '/ $stepGoal'
-                : '',
+            unit: h.hasActivityData ? '/ $stepGoal' : '',
 
-            color: h.hasActivityData
-                ? Colors.teal
-                : Colors.grey,
+            color: h.hasActivityData ? Colors.teal : Colors.grey,
 
             onTap: () => onNavigate(2),
           ),
@@ -436,9 +370,7 @@ class DashboardScreen extends StatelessWidget {
                 ? '${h.healthData.calories!.round()}'
                 : 'N/A',
 
-            unit: h.healthData.calories != null
-                ? 'kcal'
-                : '',
+            unit: h.healthData.calories != null ? 'kcal' : '',
 
             color: h.healthData.calories != null
                 ? Colors.deepOrange
@@ -451,17 +383,11 @@ class DashboardScreen extends StatelessWidget {
             icon: Icons.timer,
             label: 'Activity',
 
-            value: h.demoMode
-                ? '${h.activeMinutes}'
-                : 'N/A',
+            value: h.demoMode ? '${h.activeMinutes}' : 'N/A',
 
-            unit: h.demoMode
-                ? 'min active'
-                : '',
+            unit: h.demoMode ? 'min active' : '',
 
-            color: h.demoMode
-                ? Colors.indigo
-                : Colors.grey,
+            color: h.demoMode ? Colors.indigo : Colors.grey,
 
             onTap: () => onNavigate(2),
           ),
@@ -488,14 +414,9 @@ class DashboardScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              Icon(
-                Icons.info_outline,
-                color: colors.primary,
-              ),
+              Icon(Icons.info_outline, color: colors.primary),
 
               const SizedBox(width: 10),
 
@@ -503,15 +424,15 @@ class DashboardScreen extends StatelessWidget {
                 child: Text(
                   h.demoMode
                       ? 'All readings are simulated for '
-                      'demonstration and testing.'
+                            'demonstration and testing.'
                       : h.connected
                       ? 'Only readings received from your '
-                      'BLE device are displayed. N/A means '
-                      'the sensor is unsupported or no '
-                      'reading has been received.'
+                            'BLE device are displayed. N/A means '
+                            'the sensor is unsupported or no '
+                            'reading has been received.'
                       : 'Connect a compatible BLE device '
-                      'or enable Demo Mode from the '
-                      'Device screen.',
+                            'or enable Demo Mode from the '
+                            'Device screen.',
 
                   style: t.bodySmall,
                 ),
@@ -527,8 +448,20 @@ class DashboardScreen extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width < 280 ? 1 : width < 600 ? 2 : width < 900 ? 3 : 4;
-        final double cardHeight = width < 360 ? 145 : width < 600 ? 150 : width < 900 ? 155 : 160;
+        final columns = width < 280
+            ? 1
+            : width < 600
+            ? 2
+            : width < 900
+            ? 3
+            : 4;
+        final double cardHeight = width < 360
+            ? 145
+            : width < 600
+            ? 150
+            : width < 900
+            ? 155
+            : 160;
 
         return Column(
           children: [

@@ -35,11 +35,19 @@ class MetricCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(children: [
-                Icon(icon, color: color, size: 22),
-                const SizedBox(width: 8),
-                Expanded(child: Text(label, style: t.labelLarge, overflow: TextOverflow.ellipsis)),
-              ]),
+              Row(
+                children: [
+                  Icon(icon, color: color, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: t.labelLarge,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
@@ -47,7 +55,12 @@ class MetricCard extends StatelessWidget {
                   Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(value, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      child: Text(
+                        value,
+                        style: t.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -77,7 +90,11 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         status.label,
-        style: TextStyle(color: status.color, fontSize: 12, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          color: status.color,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -89,9 +106,13 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+  );
 }
 
 class Disclaimer extends StatelessWidget {
@@ -99,13 +120,13 @@ class Disclaimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(8),
-        child: Text(
-          'HealthSync AI is for general wellness information only and is not a medical device or a substitute for professional advice. In an emergency call 112.',
-          style: Theme.of(context).textTheme.bodySmall,
-          textAlign: TextAlign.center,
-        ),
-      );
+    padding: const EdgeInsets.all(8),
+    child: Text(
+      'HealthSync AI is for general wellness information only and is not a medical device or a substitute for professional advice. In an emergency call 112.',
+      style: Theme.of(context).textTheme.bodySmall,
+      textAlign: TextAlign.center,
+    ),
+  );
 }
 
 class SimpleMetricCard extends StatelessWidget {
@@ -155,11 +176,7 @@ class SimpleMetricCard extends StatelessWidget {
                         color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        icon,
-                        color: color,
-                        size: iconSize,
-                      ),
+                      child: Icon(icon, color: color, size: iconSize),
                     ),
 
                     SizedBox(width: compact ? 6 : 9),
@@ -169,13 +186,10 @@ class SimpleMetricCard extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelLarge
-                            ?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              fontSize: compact ? 11 : 13,
-                            ),
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: compact ? 11 : 13,
+                        ),
                       ),
                     ),
                   ],
@@ -195,9 +209,7 @@ class SimpleMetricCard extends StatelessWidget {
                         child: Text(
                           value,
                           maxLines: 1,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
+                          style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(
                                 fontSize: valueSize,
                                 fontWeight: FontWeight.w800,
@@ -214,9 +226,7 @@ class SimpleMetricCard extends StatelessWidget {
                           unit,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
                                 fontWeight: FontWeight.w500,
                                 fontSize: compact ? 10 : 11,

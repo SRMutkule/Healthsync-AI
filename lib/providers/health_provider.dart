@@ -10,6 +10,15 @@ import '../utils/status.dart';
 
 class HealthProvider extends ChangeNotifier {
   static const maxPoints = 30;
+  bool _scanInProgress = false;
+  static const int maxReconnectAttempts = 3;
+
+  Timer? _reconnectTimer;
+  BluetoothDevice? _reconnectDevice;
+  int _reconnectAttempts = 0;
+
+  bool get reconnectScheduled => _reconnectTimer != null;
+  int get reconnectAttempts => _reconnectAttempts;
 
   final BleService _bleService = BleService();
   final Random _rng = Random();
@@ -26,9 +35,9 @@ class HealthProvider extends ChangeNotifier {
 
   bool get canRequestMoyoungMeasurement =>
       connected &&
-          !demoMode &&
-          !connecting &&
-          _bleService.canRequestMoyoungMeasurement;
+      !demoMode &&
+      !connecting &&
+      _bleService.canRequestMoyoungMeasurement;
 
   bool get _acceptRealReading =>
       !_disposed && !demoMode && _bleService.isConnected;
@@ -37,35 +46,41 @@ class HealthProvider extends ChangeNotifier {
 
   HealthData get healthData => _healthData;
 
+  DateTime? get heartRateUpdatedAt => _healthData.heartRateUpdatedAt;
+
+  DateTime? get spo2UpdatedAt => _healthData.spo2UpdatedAt;
+
+  DateTime? get bloodPressureUpdatedAt => _healthData.bloodPressureUpdatedAt;
+
+  DateTime? get temperatureUpdatedAt => _healthData.temperatureUpdatedAt;
+
+  DateTime? get activityUpdatedAt => _healthData.activityUpdatedAt;
+
+  DateTime? get batteryUpdatedAt => _healthData.batteryUpdatedAt;
+
   bool get isRealData => _healthData.isRealData;
 
   bool get hasHeartRate => _healthData.heartRate != null;
 
   bool get hasSpO2 => _healthData.spo2 != null;
 
-  bool get hasTemperature =>
-      _healthData.temperature != null;
+  bool get hasTemperature => _healthData.temperature != null;
 
-  bool get hasBloodPressure =>
-      _healthData.hasBloodPressure;
+  bool get hasBloodPressure => _healthData.hasBloodPressure;
 
   bool get hasBattery => _healthData.battery != null;
 
   bool get hasActivityData => _healthData.steps != null;
 
-  double get heartRate =>
-      _healthData.heartRate?.toDouble() ?? 0.0;
+  double get heartRate => _healthData.heartRate?.toDouble() ?? 0.0;
 
   double get spo2 => _healthData.spo2 ?? 0.0;
 
-  double get systolic =>
-      _healthData.systolic?.toDouble() ?? 0.0;
+  double get systolic => _healthData.systolic?.toDouble() ?? 0.0;
 
-  double get diastolic =>
-      _healthData.diastolic?.toDouble() ?? 0.0;
+  double get diastolic => _healthData.diastolic?.toDouble() ?? 0.0;
 
-  double get temperature =>
-      _healthData.temperature ?? 0.0;
+  double get temperature => _healthData.temperature ?? 0.0;
 
   final List<double> hrHistory = [];
   final List<double> spo2History = [];
@@ -79,10 +94,9 @@ class HealthProvider extends ChangeNotifier {
   double get distanceKm =>
       demoMode ? steps * 0.00075 : (_healthData.distance ?? 0.0);
 
-  double get calories =>
-      demoMode
-          ? steps * 0.04 + activeSeconds / 60 * 2
-          : (_healthData.calories ?? 0.0);
+  double get calories => demoMode
+      ? steps * 0.04 + activeSeconds / 60 * 2
+      : (_healthData.calories ?? 0.0);
 
   int get activeMinutes => activeSeconds ~/ 60;
 
@@ -131,7 +145,7 @@ class HealthProvider extends ChangeNotifier {
   void _listenToBleStreams() {
     // Scan results
     _scanSub = _bleService.scanResults.listen(
-          (results) {
+      (results) {
         scanResults = List<ScanResult>.from(results)
           ..sort((a, b) => b.rssi.compareTo(a.rssi));
 
@@ -144,73 +158,71 @@ class HealthProvider extends ChangeNotifier {
     );
 
     // Scanning status
-    _scanningSub = _bleService.isScanning.listen(
-          (value) {
-        scanning = value;
-        _safeNotify();
-      },
-    );
+    _scanningSub = _bleService.isScanning.listen((value) {
+      scanning = value;
+      _safeNotify();
+    });
 
     // Connection status
-    _connectionSub =
-        _bleService.connectionStream.listen((value) {
-          if (_disposed || demoMode) return;
+    _connectionSub = _bleService.connectionStream.listen((value) {
+      if (_disposed || demoMode) return;
 
-          connected = value;
+      connected = value;
 
-          if (value) {
-            deviceName = _bleService.deviceName;
-          } else {
-            _resetDevice();
-          }
+      if (value) {
+        deviceName = _bleService.deviceName;
+      } else {
+        _resetDevice();
 
-          _safeNotify();
-        });
+        if (!connecting) {
+          _scheduleReconnect();
+        }
+      }
+
+      _safeNotify();
+    });
 
     // Real heart-rate readings
-    _heartRateSub =
-        _bleService.heartRateStream.listen((bpm) {
-          if (!_acceptRealReading || bpm <= 0) return;
-          final now = DateTime.now();
+    _heartRateSub = _bleService.heartRateStream.listen((bpm) {
+      if (!_acceptRealReading || bpm <= 0) return;
+      final now = DateTime.now();
 
-          _healthData = _healthData.copyWith(
-            deviceId: _bleService.device?.remoteId.str,
-            heartRate: bpm,
-            timestamp: now,
-            source: HealthDataSource.ble,
-          );
+      _healthData = _healthData.copyWith(
+        deviceId: _bleService.device?.remoteId.str,
+        heartRate: bpm,
+        heartRateUpdatedAt: now,
+        timestamp: now,
+        source: HealthDataSource.ble,
+      );
 
-          _addHistory(hrHistory, bpm.toDouble());
+      _addHistory(hrHistory, bpm.toDouble());
 
-          lastSync = now;
+      lastSync = now;
 
-          _safeNotify();
-        });
+      _safeNotify();
+    });
 
     // Real battery readings
-    _batterySub =
-        _bleService.batteryStream.listen((level) {
-          if (!_acceptRealReading || level < 0 || level > 100) return;
-          final now = DateTime.now();
+    _batterySub = _bleService.batteryStream.listen((level) {
+      if (!_acceptRealReading || level < 0 || level > 100) return;
+      final now = DateTime.now();
 
-          _healthData = _healthData.copyWith(
-            deviceId: _bleService.device?.remoteId.str,
-            battery: level,
-            timestamp: now,
-            source: HealthDataSource.ble,
-          );
+      _healthData = _healthData.copyWith(
+        deviceId: _bleService.device?.remoteId.str,
+        battery: level,
+        batteryUpdatedAt: now,
+        timestamp: now,
+        source: HealthDataSource.ble,
+      );
 
-          lastSync = now;
+      lastSync = now;
 
-          _safeNotify();
-        });
+      _safeNotify();
+    });
 
     // Real SpO2 readings from the supported watch protocol.
     _spo2Sub = _bleService.spo2Stream.listen((value) {
-      if (!_acceptRealReading ||
-          !value.isFinite ||
-          value <= 0 ||
-          value > 100) {
+      if (!_acceptRealReading || !value.isFinite || value <= 0 || value > 100) {
         return;
       }
 
@@ -218,6 +230,7 @@ class HealthProvider extends ChangeNotifier {
       _healthData = _healthData.copyWith(
         deviceId: _bleService.device?.remoteId.str,
         spo2: value,
+        spo2UpdatedAt: now,
         timestamp: now,
         source: HealthDataSource.ble,
       );
@@ -244,6 +257,7 @@ class HealthProvider extends ChangeNotifier {
         steps: activity.steps,
         distance: activity.distanceKm,
         calories: activity.calories,
+        activityUpdatedAt: now,
         timestamp: now,
         source: HealthDataSource.ble,
       );
@@ -259,6 +273,7 @@ class HealthProvider extends ChangeNotifier {
       _healthData = _healthData.copyWith(
         deviceId: _bleService.device?.remoteId.str,
         temperature: value,
+        temperatureUpdatedAt: now,
         timestamp: now,
         source: HealthDataSource.ble,
       );
@@ -281,6 +296,7 @@ class HealthProvider extends ChangeNotifier {
         deviceId: _bleService.device?.remoteId.str,
         systolic: sys,
         diastolic: dia,
+        bloodPressureUpdatedAt: now,
         timestamp: now,
         source: HealthDataSource.ble,
       );
@@ -322,29 +338,40 @@ class HealthProvider extends ChangeNotifier {
   Future<void> scan() async {
     start();
 
-    if (scanning || connecting || _disposed) return;
+    if (_disposed || _scanInProgress || scanning || connecting || connected) {
+      return;
+    }
 
+    _cancelReconnect();
+
+    _scanInProgress = true;
+    scanning = true;
     error = null;
     scanResults = [];
 
-    scanning = true;
     _safeNotify();
 
     try {
       await _bleService.scan();
 
-      await _bleService.isScanning
-          .where((value) => !value)
-          .first
-          .timeout(const Duration(seconds: 15));
+      if (FlutterBluePlus.isScanningNow) {
+        await _bleService.isScanning
+            .where((value) => !value)
+            .first
+            .timeout(const Duration(seconds: 15));
+      }
     } catch (e) {
       error = 'Scan failed: $e';
 
       try {
         await _bleService.stopScan();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('Scan cleanup failed: $e');
+      }
     } finally {
+      _scanInProgress = false;
       scanning = false;
+
       _safeNotify();
     }
   }
@@ -360,24 +387,31 @@ class HealthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> connect(BluetoothDevice device) async {
+  Future<void> connect(
+    BluetoothDevice device, {
+    bool isReconnect = false,
+  }) async {
     start();
 
     if (connecting || connected || _disposed) return;
+
+    if (!isReconnect) {
+      _cancelReconnect();
+    }
 
     connecting = true;
     error = null;
 
     _stopDemo();
-
     demoMode = false;
 
     _clearHealthData();
-
     _safeNotify();
 
     try {
       await _bleService.connect(device);
+
+      if (_disposed) return;
 
       if (!_bleService.isConnected) {
         throw Exception('Device disconnected.');
@@ -394,6 +428,12 @@ class HealthProvider extends ChangeNotifier {
         source: HealthDataSource.ble,
       );
 
+      // Remember the successfully connected device.
+      _reconnectDevice = device;
+
+      // Reset attempts after successful connection.
+      _reconnectAttempts = 0;
+
       debugPrint('Connected to: $deviceName');
     } catch (e) {
       _resetDevice();
@@ -403,6 +443,10 @@ class HealthProvider extends ChangeNotifier {
       debugPrint(error);
     } finally {
       connecting = false;
+
+      if (isReconnect && !connected && !_disposed) {
+        _scheduleReconnect();
+      }
       _safeNotify();
     }
   }
@@ -412,6 +456,7 @@ class HealthProvider extends ChangeNotifier {
 
     if (connected || connecting || _disposed) return;
 
+    _cancelReconnect();
     _stopDemo();
     _clearHealthData();
 
@@ -419,28 +464,43 @@ class HealthProvider extends ChangeNotifier {
     connected = true;
 
     deviceName = 'HealthSync Band (Demo)';
-
     error = null;
+
+    final now = DateTime.now();
 
     _healthData = HealthData(
       deviceId: 'demo-band',
+
+      // Health parameters
       heartRate: 72,
       spo2: 98,
       systolic: 118,
       diastolic: 78,
       temperature: 36.7,
+
+      // Activity parameters
       steps: 0,
       distance: 0,
       calories: 0,
+
+      // Device information
       battery: 40 + _rng.nextInt(55),
-      timestamp: DateTime.now(),
+
+      // Individual sensor timestamps
+      heartRateUpdatedAt: now,
+      spo2UpdatedAt: now,
+      bloodPressureUpdatedAt: now,
+      temperatureUpdatedAt: now,
+      activityUpdatedAt: now,
+      batteryUpdatedAt: now,
+
+      // Overall update information
+      timestamp: now,
       source: HealthDataSource.demo,
     );
 
-    lastSync = DateTime.now();
-
+    lastSync = now;
     _startDemo();
-
     _safeNotify();
   }
 
@@ -449,10 +509,7 @@ class HealthProvider extends ChangeNotifier {
 
     _tickDemo();
 
-    _timer = Timer.periodic(
-      const Duration(seconds: 3),
-          (_) => _tickDemo(),
-    );
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _tickDemo());
   }
 
   void _stopDemo() {
@@ -460,101 +517,95 @@ class HealthProvider extends ChangeNotifier {
     _timer = null;
   }
 
-  double _walk(
-      double value,
-      double step,
-      double minValue,
-      double maxValue,
-      ) {
-    return (
-        value + (_rng.nextDouble() - 0.5) * 2 * step
-    ).clamp(minValue, maxValue).toDouble();
+  double _walk(double value, double step, double minValue, double maxValue) {
+    return (value + (_rng.nextDouble() - 0.5) * 2 * step)
+        .clamp(minValue, maxValue)
+        .toDouble();
   }
 
   void _tickDemo() {
     if (!demoMode || !connected || _disposed) return;
 
+    final now = DateTime.now();
+
     steps += _rng.nextInt(9);
     activeSeconds += _rng.nextInt(4);
 
     _healthData = _healthData.copyWith(
-      heartRate: _walk(
-        heartRate, 3, 58, 105,
-      ).round(),
+      heartRate: _walk(heartRate, 3, 58, 105).round(),
 
-      spo2: _walk(
-        spo2, 0.6, 94, 100,
-      ),
+      spo2: _walk(spo2, 0.6, 94, 100),
 
-      systolic: _walk(
-        systolic, 2, 105, 135,
-      ).round(),
+      systolic: _walk(systolic, 2, 105, 135).round(),
 
-      diastolic: _walk(
-        diastolic, 1.5, 68, 88,
-      ).round(),
+      diastolic: _walk(diastolic, 1.5, 68, 88).round(),
 
-      temperature: _walk(
-        temperature, 0.05, 36.3, 37.2,
-      ),
+      temperature: _walk(temperature, 0.05, 36.3, 37.2),
 
       steps: steps,
       distance: distanceKm,
       calories: calories,
 
-      timestamp: DateTime.now(),
+      // Individual sensor timestamps
+      heartRateUpdatedAt: now,
+      spo2UpdatedAt: now,
+      bloodPressureUpdatedAt: now,
+      temperatureUpdatedAt: now,
+      activityUpdatedAt: now,
+
+      // Overall update information
+      timestamp: now,
       source: HealthDataSource.demo,
     );
 
+    // Update health history
     _addHistory(hrHistory, heartRate);
     _addHistory(spo2History, spo2);
     _addHistory(sysHistory, systolic);
     _addHistory(diaHistory, diastolic);
     _addHistory(tempHistory, temperature);
 
-    lastSync = DateTime.now();
-
+    lastSync = now;
     _safeNotify();
   }
 
   void addSteps(int n) {
-    // Existing manual step simulation is demo-only.
     if (!demoMode || n <= 0) return;
 
     steps += n;
     activeSeconds += n ~/ 2;
 
+    final now = DateTime.now();
+
     _healthData = _healthData.copyWith(
       steps: steps,
       distance: distanceKm,
       calories: calories,
-      timestamp: DateTime.now(),
+      activityUpdatedAt: now,
+      timestamp: now,
       source: HealthDataSource.demo,
     );
 
+    lastSync = now;
     _safeNotify();
   }
 
   List<Status> get statuses => [
-    if (hasHeartRate)
-      hrStatus(heartRate),
+    if (hasHeartRate) hrStatus(heartRate),
 
-    if (hasSpO2)
-      spo2Status(spo2),
+    if (hasSpO2) spo2Status(spo2),
 
-    if (hasBloodPressure)
-      bpStatus(systolic, diastolic),
+    if (hasBloodPressure) bpStatus(systolic, diastolic),
 
-    if (hasTemperature)
-      tempStatus(temperature),
+    if (hasTemperature) tempStatus(temperature),
   ];
 
   bool get hasHealthScore =>
       hasHeartRate &&
-          hasSpO2 &&
-          hasBloodPressure &&
-          hasTemperature &&
-          hasActivityData;
+      hasSpO2 &&
+      hasBloodPressure &&
+      hasTemperature &&
+      hasActivityData;
 
   int healthScore(int stepGoal) {
     // Do not calculate a complete health score
@@ -573,15 +624,13 @@ class HealthProvider extends ChangeNotifier {
       }
     }
 
-    final ratio =
-    (steps / max(stepGoal, 1)).clamp(0.0, 1.0);
+    final ratio = (steps / max(stepGoal, 1)).clamp(0.0, 1.0);
 
     score -= (1 - ratio) * 15;
 
     return score.clamp(0, 100).round();
   }
 
-  // Optional, experimental remote commands. Never called automatically.
   // A successful write does not mean a measurement has been received.
   Future<void> startSpO2Measurement() =>
       _sendMeasurementCommand(_bleService.startSpO2Measurement);
@@ -595,9 +644,7 @@ class HealthProvider extends ChangeNotifier {
   Future<void> stopHeartRateMeasurement() =>
       _sendMeasurementCommand(_bleService.stopHeartRateMeasurement);
 
-  Future<void> _sendMeasurementCommand(
-      Future<void> Function() command,
-      ) async {
+  Future<void> _sendMeasurementCommand(Future<void> Function() command) async {
     if (_disposed || measurementCommandBusy || syncing) return;
     if (!canRequestMoyoungMeasurement) {
       error = 'Measurement command channel is not ready.';
@@ -650,11 +697,70 @@ class HealthProvider extends ChangeNotifier {
     }
   }
 
+  void _scheduleReconnect() {
+    if (_disposed ||
+        demoMode ||
+        connected ||
+        connecting ||
+        _reconnectDevice == null ||
+        _reconnectTimer != null) {
+      return;
+    }
+
+    if (_reconnectAttempts >= maxReconnectAttempts) {
+      error = 'Unable to reconnect. Please connect manually.';
+
+      _reconnectDevice = null;
+      _safeNotify();
+      return;
+    }
+
+    _reconnectAttempts++;
+
+    final delay = Duration(seconds: 1 << _reconnectAttempts);
+
+    debugPrint(
+      'Reconnect attempt $_reconnectAttempts '
+      'in ${delay.inSeconds} seconds',
+    );
+
+    _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
+
+      final device = _reconnectDevice;
+
+      if (_disposed || demoMode || connected || connecting || device == null) {
+        return;
+      }
+
+      unawaited(connect(device, isReconnect: true));
+    });
+
+    _safeNotify();
+  }
+
+  void _cancelReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+
+    _reconnectDevice = null;
+    _reconnectAttempts = 0;
+  }
+
+  void cancelReconnect() {
+    if (connecting || _disposed) return;
+
+    _cancelReconnect();
+    error = null;
+
+    _safeNotify();
+  }
+
   Future<void> disconnect() async {
     if (_disposed || connecting) return;
 
+    _cancelReconnect();
     _stopDemo();
-
     error = null;
 
     try {
@@ -689,8 +795,11 @@ class HealthProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
 
+    // Cancel timers.
     _timer?.cancel();
+    _cancelReconnect();
 
+    // Cancel BLE stream subscriptions.
     _scanSub?.cancel();
     _scanningSub?.cancel();
     _connectionSub?.cancel();
@@ -701,6 +810,7 @@ class HealthProvider extends ChangeNotifier {
     _activitySub?.cancel();
     _temperatureSub?.cancel();
 
+    // Dispose BLE service.
     unawaited(
       _bleService.dispose().catchError((Object e) {
         debugPrint('BLE cleanup error: $e');

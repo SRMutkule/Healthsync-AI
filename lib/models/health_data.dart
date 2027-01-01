@@ -1,9 +1,4 @@
-enum HealthDataSource {
-  ble,
-  demo,
-  manual,
-  unknown,
-}
+enum HealthDataSource { ble, demo, manual, unknown }
 
 class HealthData {
   final String? deviceId;
@@ -22,6 +17,16 @@ class HealthData {
 
   // Device information
   final int? battery;
+
+  // Individual sensor timestamps
+  final DateTime? heartRateUpdatedAt;
+  final DateTime? spo2UpdatedAt;
+  final DateTime? bloodPressureUpdatedAt;
+  final DateTime? temperatureUpdatedAt;
+  final DateTime? activityUpdatedAt;
+  final DateTime? batteryUpdatedAt;
+
+  // Overall update information
   final DateTime timestamp;
   final HealthDataSource source;
 
@@ -36,34 +41,38 @@ class HealthData {
     this.distance,
     this.calories,
     this.battery,
+    this.heartRateUpdatedAt,
+    this.spo2UpdatedAt,
+    this.bloodPressureUpdatedAt,
+    this.temperatureUpdatedAt,
+    this.activityUpdatedAt,
+    this.batteryUpdatedAt,
     required this.timestamp,
     this.source = HealthDataSource.unknown,
   });
 
   // Empty health data
   factory HealthData.empty() {
-    return HealthData(
-      timestamp: DateTime.now(),
-    );
+    return HealthData(timestamp: DateTime.now());
   }
 
-  // Check whether data comes from a real BLE device
-  bool get isRealData =>
-      source == HealthDataSource.ble;
+  // Data source
+  bool get isRealData => source == HealthDataSource.ble;
 
-  // Check whether data is simulated
-  bool get isSimulated =>
-      source == HealthDataSource.demo;
+  bool get isSimulated => source == HealthDataSource.demo;
 
-  // Check available health readings
+  // Available health readings
   bool get hasHeartRate => heartRate != null;
 
   bool get hasSpO2 => spo2 != null;
 
   bool get hasTemperature => temperature != null;
 
-  bool get hasBloodPressure =>
-      systolic != null && diastolic != null;
+  bool get hasBloodPressure => systolic != null && diastolic != null;
+
+  bool get hasActivity => steps != null || distance != null || calories != null;
+
+  bool get hasBattery => battery != null;
 
   // Formatted blood pressure
   String get bloodPressure {
@@ -84,6 +93,12 @@ class HealthData {
     double? distance,
     double? calories,
     int? battery,
+    DateTime? heartRateUpdatedAt,
+    DateTime? spo2UpdatedAt,
+    DateTime? bloodPressureUpdatedAt,
+    DateTime? temperatureUpdatedAt,
+    DateTime? activityUpdatedAt,
+    DateTime? batteryUpdatedAt,
     DateTime? timestamp,
     HealthDataSource? source,
   }) {
@@ -98,6 +113,20 @@ class HealthData {
       distance: distance ?? this.distance,
       calories: calories ?? this.calories,
       battery: battery ?? this.battery,
+
+      heartRateUpdatedAt: heartRateUpdatedAt ?? this.heartRateUpdatedAt,
+
+      spo2UpdatedAt: spo2UpdatedAt ?? this.spo2UpdatedAt,
+
+      bloodPressureUpdatedAt:
+          bloodPressureUpdatedAt ?? this.bloodPressureUpdatedAt,
+
+      temperatureUpdatedAt: temperatureUpdatedAt ?? this.temperatureUpdatedAt,
+
+      activityUpdatedAt: activityUpdatedAt ?? this.activityUpdatedAt,
+
+      batteryUpdatedAt: batteryUpdatedAt ?? this.batteryUpdatedAt,
+
       timestamp: timestamp ?? this.timestamp,
       source: source ?? this.source,
     );
@@ -116,15 +145,28 @@ class HealthData {
       'distance': distance,
       'calories': calories,
       'battery': battery,
+
+      'heartRateUpdatedAt': heartRateUpdatedAt?.toUtc().toIso8601String(),
+
+      'spo2UpdatedAt': spo2UpdatedAt?.toUtc().toIso8601String(),
+
+      'bloodPressureUpdatedAt': bloodPressureUpdatedAt
+          ?.toUtc()
+          .toIso8601String(),
+
+      'temperatureUpdatedAt': temperatureUpdatedAt?.toUtc().toIso8601String(),
+
+      'activityUpdatedAt': activityUpdatedAt?.toUtc().toIso8601String(),
+
+      'batteryUpdatedAt': batteryUpdatedAt?.toUtc().toIso8601String(),
+
       'timestamp': timestamp.toUtc().toIso8601String(),
       'source': source.name,
     };
   }
 
   // Create health data from JSON
-  factory HealthData.fromJson(
-      Map<String, dynamic> json,
-      ) {
+  factory HealthData.fromJson(Map<String, dynamic> json) {
     return HealthData(
       deviceId: json['deviceId'] as String?,
       heartRate: _toInt(json['heartRate']),
@@ -136,11 +178,23 @@ class HealthData {
       distance: _toDouble(json['distance']),
       calories: _toDouble(json['calories']),
       battery: _toInt(json['battery']),
-      timestamp: DateTime.parse(
-        json['timestamp'] as String,
-      ).toLocal(),
+
+      heartRateUpdatedAt: _toDateTime(json['heartRateUpdatedAt']),
+
+      spo2UpdatedAt: _toDateTime(json['spo2UpdatedAt']),
+
+      bloodPressureUpdatedAt: _toDateTime(json['bloodPressureUpdatedAt']),
+
+      temperatureUpdatedAt: _toDateTime(json['temperatureUpdatedAt']),
+
+      activityUpdatedAt: _toDateTime(json['activityUpdatedAt']),
+
+      batteryUpdatedAt: _toDateTime(json['batteryUpdatedAt']),
+
+      timestamp: DateTime.parse(json['timestamp'] as String).toLocal(),
+
       source: HealthDataSource.values.firstWhere(
-            (value) => value.name == json['source'],
+        (value) => value.name == json['source'],
         orElse: () => HealthDataSource.unknown,
       ),
     );
@@ -150,7 +204,9 @@ class HealthData {
   static int? _toInt(dynamic value) {
     if (value == null) return null;
 
-    if (value is num) return value.toInt();
+    if (value is num) {
+      return value.isFinite ? value.toInt() : null;
+    }
 
     return int.tryParse(value.toString());
   }
@@ -159,9 +215,22 @@ class HealthData {
   static double? _toDouble(dynamic value) {
     if (value == null) return null;
 
-    if (value is num) return value.toDouble();
+    final result = value is num
+        ? value.toDouble()
+        : double.tryParse(value.toString());
 
-    return double.tryParse(value.toString());
+    if (result == null || !result.isFinite) {
+      return null;
+    }
+
+    return result;
+  }
+
+  // Convert dynamic value to DateTime
+  static DateTime? _toDateTime(dynamic value) {
+    if (value is! String) return null;
+
+    return DateTime.tryParse(value)?.toLocal();
   }
 
   @override

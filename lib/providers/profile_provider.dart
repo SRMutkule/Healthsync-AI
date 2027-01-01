@@ -23,9 +23,7 @@ class ProfileProvider extends ChangeNotifier {
   bool _initialized = false;
   bool _disposed = false;
 
-  final Map<String, String> data = {
-    for (final field in fields) field: '',
-  };
+  final Map<String, String> data = {for (final field in fields) field: ''};
 
   bool darkMode = false;
   bool notifications = true;
